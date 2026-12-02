@@ -1,0 +1,49 @@
+[project]
+name = "noise-ranker"
+version = "0.1.0"
+description = "Rank recordings by how loud their noise is and report level statistics."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+# Sound tagging with an AudioSet classifier (--tag-top).
+tagging = [
+    "transformers>=4.40",
+    "torch>=2.2",
+]
+
+[project.scripts]
+noise-ranker = "noise_ranker.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "import-linter>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "noise_ranker"
+
+# Higher layers may import lower ones, never the reverse. `levels` is the pure
+# core; `media` (ffmpeg) and `tagging` (ML model) are the outside systems.
+[[tool.importlinter.contracts]]
+name = "Dependencies point inward"
+type = "layers"
+layers = [
+    "noise_ranker.__main__",
+    "noise_ranker.report",
+    "noise_ranker.recordings",
+    "noise_ranker.media | noise_ranker.tagging",
+    "noise_ranker.levels",
+]

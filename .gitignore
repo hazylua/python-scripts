@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Base: Python projects
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments and local settings
+.venv/
+venv/
+.env
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Private data
+# ---------------------------------------------------------------------------
+# Scripts here run on personal files. Keep their inputs in `private/` and their
+# outputs in `output/`. Both are ignored at any depth, in every script folder.
+private/
+output/
+
+# Recordings, in case one lands outside those folders. The bracket patterns
+# also match upper case, which phones use (IMG_0001.MOV).
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[aA][vV][iI]
+*.3[gG][pP]
+*.[mM]4[aA]
+*.[mM][pP]3
+*.[wW][aA][vV]
+*.[aA][aA][cC]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[fF][lL][aA][cC]
+*.[aA][mM][rR]
+*.[cC][aA][fF]
