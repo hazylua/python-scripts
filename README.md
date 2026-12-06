@@ -12,4 +12,4 @@ Some scripts run on personal files. Put their inputs in a `private/` folder and 
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): anyone may use, change and share these scripts for free for noncommercial purposes, but not sell them or use them commercially. It covers every version of the repository, including commits made before the license file was added.
+[MIT](LICENSE). It covers every version of the repository, including commits made before the license file was added.
