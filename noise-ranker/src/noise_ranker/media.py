@@ -10,19 +10,15 @@ from typing import BinaryIO
 
 import numpy as np
 
-# Picked up when scanning a folder. Files named on the command line are read
-# whatever their extension.
 MEDIA_EXTENSIONS = frozenset(
     {
-        # video
         ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".3gp", ".3g2", ".mts", ".m2ts",
-        # audio
         ".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".flac", ".amr", ".wma",
         ".aif", ".aiff", ".caf",
     }
 )
 
-_BYTES_PER_SAMPLE = 4  # float32
+_BYTES_PER_SAMPLE = 4
 
 
 class AudioReadError(Exception):
@@ -82,7 +78,7 @@ def _command(path: Path, sample_rate: int, input_options: list[str]) -> list[str
     return [
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
         *input_options,
-        # "file:" stops ffmpeg from reading a name like "concat:x" as a protocol.
+        # Without "file:", a name like "concat:x" is read as a protocol: https://ffmpeg.org/ffmpeg-protocols.html#file
         "-i", f"file:{path}",
         "-map", "0:a:0", "-ac", "1", "-ar", str(sample_rate),
         "-f", "f32le", "pipe:1",
@@ -91,17 +87,16 @@ def _command(path: Path, sample_rate: int, input_options: list[str]) -> list[str
 
 def _decode(command: list[str], chunk_samples: int) -> Iterator[np.ndarray]:
     chunk_bytes = chunk_samples * _BYTES_PER_SAMPLE
-    # ffmpeg's messages go to a file: an unread stderr pipe can fill up on a badly
-    # damaged file and stall ffmpeg.
     with tempfile.TemporaryFile() as messages:
+        # An unread stderr pipe can fill and stall ffmpeg: https://docs.python.org/3/library/subprocess.html#subprocess.Popen.wait
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=messages)
         try:
             while chunk := _read_exactly(process.stdout, chunk_bytes):
-                whole = len(chunk) - len(chunk) % _BYTES_PER_SAMPLE  # a crash can cut a sample short
+                whole = len(chunk) - len(chunk) % _BYTES_PER_SAMPLE
                 yield np.frombuffer(chunk[:whole], dtype="<f4")
             returncode = process.wait()
         finally:
-            if process.returncode is None:  # the caller stopped reading early
+            if process.returncode is None:
                 process.kill()
                 process.wait()
             process.stdout.close()
@@ -120,7 +115,6 @@ def _read_exactly(stream: BinaryIO, size: int) -> bytes:
 
 def _describe_failure(stderr: bytes, returncode: int) -> str:
     lines = [line.strip() for line in stderr.decode(errors="replace").splitlines() if line.strip()]
-    # The usual case: a video recorded without sound.
     if any("matches no streams" in line for line in lines):
         return "no audio stream"
     return lines[0] if lines else f"ffmpeg exited with code {returncode}"

@@ -11,9 +11,7 @@ from . import levels, media
 from .levels import LevelStats, Moment, Weighting
 from .tagging import Classifier
 
-# Ten seconds per read. Must hold whole blocks, or samples at chunk edges get dropped.
 CHUNK_SAMPLES = levels.BLOCK_SAMPLES * 80
-# Audio around a loud moment handed to the classifier.
 CLIP_SECONDS = 5.0
 
 
@@ -56,8 +54,6 @@ def measure_recordings(
 
     Results come in completion order, not in the order of `paths`.
     """
-    # Threads are enough: most of the work is decoding, which runs in the ffmpeg
-    # processes.
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(measure_recording, path, weighting) for path in paths]
         for future in as_completed(futures):

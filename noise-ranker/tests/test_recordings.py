@@ -72,5 +72,4 @@ def test_tag_moments_labels_each_loudest_moment(tmp_path):
 
     assert all(moment.labels == ("Music",) for moment in tagged.stats.loudest)
     assert tagged.stats.loudest[0].start_s == 5.0
-    # A 5 s clip centered on the moment, give or take the resampler's edges.
     assert clip_sizes[0] == pytest.approx(recordings.CLIP_SECONDS * 16_000, abs=160)
