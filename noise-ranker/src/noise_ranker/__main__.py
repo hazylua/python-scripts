@@ -22,7 +22,6 @@ def main(argv: list[str] | None = None) -> int:
 
     classifier = None
     if args.tag_top:
-        # Loaded before measuring so a missing extra fails right away, not after a long run.
         print("Loading the sound classifier...", file=sys.stderr)
         try:
             classifier = tagging.load_classifier()
@@ -111,7 +110,6 @@ def _tag_top(
 def _write_reports(noise_report: report.Report, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     csv_path, json_path = folder / CSV_NAME, folder / JSON_NAME
-    # utf-8-sig so Excel reads accented file names correctly.
     csv_path.write_text(report.render_csv(noise_report), encoding="utf-8-sig")
     json_path.write_text(report.render_json(noise_report), encoding="utf-8")
     print(f"\nReports written to {csv_path} and {json_path}", file=sys.stderr)

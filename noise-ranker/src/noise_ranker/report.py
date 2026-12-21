@@ -39,7 +39,7 @@ class Spread:
 @dataclass(frozen=True)
 class Report:
     weighting: Weighting
-    sorted_by: str  # a key of METRICS
+    sorted_by: str
     ranked: tuple[Measured, ...]
     failed: tuple[Failed, ...]
 
@@ -181,7 +181,6 @@ def _clock(seconds: float) -> str:
 
 
 def _shorten(text: str) -> str:
-    # Keep the end of long paths: the file name tells recordings apart.
     return text if len(text) <= _FILE_COLUMN_MAX else "…" + text[-(_FILE_COLUMN_MAX - 1) :]
 
 

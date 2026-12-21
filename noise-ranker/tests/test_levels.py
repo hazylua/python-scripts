@@ -27,14 +27,12 @@ def gain_db(sos: np.ndarray, frequency: float) -> float:
 
 
 def test_half_scale_sine_reads_minus_9_dbfs():
-    # The mean square of a sine is amplitude² / 2.
     assert stats_of(sine(1000, 0.5, 2)).leq == pytest.approx(10 * np.log10(0.125), abs=0.01)
 
 
 @pytest.mark.parametrize(
     ("weighting", "frequency", "expected_db"),
     [
-        # IEC 61672-1 table values
         (Weighting.A, 1000, 0.0),
         (Weighting.A, 100, -19.1),
         (Weighting.A, 31.5, -39.4),
@@ -49,7 +47,6 @@ def test_weighting_filter_follows_the_standard_curve(weighting, frequency, expec
 
 
 def test_a_weighting_leaves_1khz_level_unchanged():
-    # l10 skips the first block, where the filter is still settling.
     assert stats_of(sine(1000, 0.5, 4), Weighting.A).l10 == pytest.approx(10 * np.log10(0.125), abs=0.05)
 
 
@@ -90,7 +87,6 @@ def test_loudest_moments_are_separate_events():
     for start, amplitude in [(5, 0.5), (8, 0.4), (40, 0.3)]:
         samples[start * RATE : (start + 1) * RATE] = sine(1000, amplitude, 1)
     starts = [moment.start_s for moment in stats_of(samples).loudest]
-    # 8 s is louder than 40 s but within the gap of the louder moment at 5 s.
     assert starts[:2] == [5.0, 40.0]
     assert len(starts) == levels.MOMENT_COUNT
 

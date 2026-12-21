@@ -53,8 +53,8 @@ def test_summary_of_no_recordings_is_empty():
 def test_table_lists_recordings_summary_and_failures():
     table = report.render_table(make_report(STEADY, BURSTY))
     assert table.index("steady.m4a") < table.index("bursty.mov")
-    assert "2:05" in table  # duration
-    assert "1:02" in table  # loudest moment
+    assert "2:05" in table
+    assert "1:02" in table
     assert "sounds like Music, Bass drum" in table
     assert "Summary over 2 recording(s)" in table
     assert "broken.mp4: no audio stream" in table

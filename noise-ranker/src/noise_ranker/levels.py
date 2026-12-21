@@ -15,24 +15,23 @@ import numpy as np
 from scipy import signal
 
 SAMPLE_RATE = 48_000
-BLOCK_SECONDS = 0.125  # the "fast" time weighting of sound level meters
+BLOCK_SECONDS = 0.125
 BLOCK_SAMPLES = int(SAMPLE_RATE * BLOCK_SECONDS)
 MOMENT_SECONDS = 1.0
 MOMENT_COUNT = 3
-MOMENT_GAP_SECONDS = 10.0  # loud moments closer than this count as the same event
+MOMENT_GAP_SECONDS = 10.0
 
 _BLOCKS_PER_MOMENT = int(MOMENT_SECONDS / BLOCK_SECONDS)
-_ENERGY_FLOOR = 1e-12  # -120 dBFS, so digital silence gives a number instead of -inf
+_ENERGY_FLOOR = 1e-12
 
-# Pole frequencies in Hz of the analog A and C weighting curves (IEC 61672-1).
 _F1, _F2, _F3, _F4 = 20.598997, 107.65265, 737.86223, 12194.217
 _PASS_THROUGH = np.array([[1.0, 0.0, 0.0, 1.0, 0.0, 0.0]])
 
 
 class Weighting(StrEnum):
-    A = "A"  # follows human hearing at moderate levels; what noise rules usually ask for
-    C = "C"  # close to flat; keeps the bass that A-weighting discounts (music, footsteps)
-    Z = "Z"  # no weighting
+    A = "A"
+    C = "C"
+    Z = "Z"
 
 
 @dataclass(frozen=True)
@@ -41,17 +40,17 @@ class Moment:
 
     start_s: float
     level: float
-    labels: tuple[str, ...] = ()  # what it sounds like, when tagging ran
+    labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class LevelStats:
     duration_s: float
-    leq: float  # energy average over the whole recording
-    l90: float  # level exceeded 90% of the time: the steady background
-    l10: float  # level exceeded 10% of the time: the loud parts
-    lmax: float  # loudest 125 ms block
-    loudest: tuple[Moment, ...]  # loudest first
+    leq: float
+    l90: float
+    l10: float
+    lmax: float
+    loudest: tuple[Moment, ...]
 
     @property
     def contrast(self) -> float:
@@ -72,7 +71,7 @@ def weighting_filter(weighting: Weighting, sample_rate: int) -> np.ndarray:
     if weighting == Weighting.Z:
         return _PASS_THROUGH
     poles_hz = [_F1, _F1, _F4, _F4] + ([_F2, _F3] if weighting == Weighting.A else [])
-    zeros = np.zeros(len(poles_hz) - 2)  # at DC: four for A, two for C
+    zeros = np.zeros(len(poles_hz) - 2)
     poles = -2 * np.pi * np.array(poles_hz)
     z, p, k = signal.bilinear_zpk(zeros, poles, 1.0, sample_rate)
     at_1khz = np.exp(2j * np.pi * 1000 / sample_rate)
