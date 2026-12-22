@@ -74,7 +74,7 @@ def render_table(report: Report) -> str:
         lines += _ranking_lines(report.ranked)
         lines += ["", *_summary_lines(summarize(report.ranked), len(report.ranked))]
     if report.failed:
-        lines += ["", f"Could not read {len(report.failed)} file(s):"]
+        lines += ["", "Couldn't read:"]
         lines += [f"  {failed.path}: {failed.reason}" for failed in report.failed]
     return "\n".join(lines)
 
@@ -145,7 +145,8 @@ def _ranking_lines(ranked: Sequence[Measured]) -> list[str]:
 
 
 def _summary_lines(summary: dict[str, Spread], count: int) -> list[str]:
-    lines = [f"Summary over {count} recording(s)", f"{'':<9}{'Mean':>9}{'Min':>9}{'Max':>9}"]
+    noun = "recording" if count == 1 else "recordings"
+    lines = [f"Summary of {count} {noun}", f"{'':<9}{'Mean':>9}{'Min':>9}{'Max':>9}"]
     for metric in METRICS:
         spread = summary[metric.key]
         lines.append(f"{metric.header:<9}{spread.mean:>9.1f}{spread.min:>9.1f}{spread.max:>9.1f}")

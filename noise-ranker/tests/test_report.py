@@ -56,7 +56,7 @@ def test_table_lists_recordings_summary_and_failures():
     assert "2:05" in table
     assert "1:02" in table
     assert "sounds like Music, Bass drum" in table
-    assert "Summary over 2 recording(s)" in table
+    assert "Summary of 2 recordings" in table
     assert "broken.mp4: no audio stream" in table
 
 
