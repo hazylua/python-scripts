@@ -13,4 +13,4 @@ Some scripts run on personal files. Put their inputs in a `private/` folder and 
 
 ## License
 
-[MIT](LICENSE). It covers every version of the repository, including commits made before the license file was added.
+[MIT](LICENSE). It covers every version of the repository, including commits made before the license file was added. The exception is [poe2-tools/self-qt](poe2-tools/self-qt/), which has its own [noncommercial license](poe2-tools/self-qt/LICENSE).

@@ -75,7 +75,7 @@ def capture_buff(desktop: Desktop, watching_now: Watching) -> None:
     _pass_tune_on(watching_now, path, picture)
     pictures.save_picture(path, picture)
     pictures.save_picture(folder.life_globe, _cut_life_globe(screen))
-    desktop.show(text("buffs.capture.added" if name else "buffs.capture.unnamed", name=path.stem, path=path.resolve()))
+    desktop.show(text("buffs.capture.added" if name else "buffs.capture.unnamed", name=path.stem))
     reload_buffs(desktop, watching_now)
     added = watching_now.buffs[path]
     added.presence = watching.Presence(is_on=True)

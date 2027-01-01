@@ -15,7 +15,7 @@ def shown():
 
 @pytest.fixture
 def workbench(tmp_path, shown):
-    return Workbench("F7", tmp_path / "tool", shown.append, lambda _sound: None, lambda _sound: None)
+    return Workbench("F7", tmp_path / "tool", shown.append, shown.append, lambda _sound: None, lambda _sound: None)
 
 
 def tool(run):

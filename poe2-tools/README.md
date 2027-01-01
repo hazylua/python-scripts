@@ -9,7 +9,7 @@ Runs the Path of Exile 2 tools in one window, with an icon next to the clock ins
 
 Closing the window leaves the tools running. Click the icon next to the clock to open the window again, or right-click it and pick Quit to stop everything.
 
-Clear a tool's checkbox to turn it off, and pick another key from the dropdown under it. While a tool is on, the game doesn't get its key.
+Flip a tool's switch to turn it off, and pick another key from the list under it. While a tool is on, the game doesn't get its key.
 
 The tools look at the screen and the clipboard. They never send keys to the game or read its memory.
 
@@ -92,3 +92,5 @@ Each tool runs on its own thread, so if one fails, the others keep going. The er
 uv run pytest
 uv run lint-imports
 ```
+
+The window is drawn with [self-qt](self-qt/), SELF for Qt. It has its own noncommercial license.

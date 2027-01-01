@@ -11,6 +11,7 @@ class Workbench:
     key: str
     output: Path
     show: Callable[[str], None]
+    show_failure: Callable[[str], None]
     play: Callable[[bytes], None]
     play_and_wait: Callable[[bytes], None]
 

@@ -46,7 +46,7 @@ def _guard(work: Callable[[], None], workbench: Workbench, failure: str) -> None
     try:
         work()
     except KeyTaken:
-        workbench.show(text("app.keyTaken", key=workbench.key))
+        workbench.show_failure(text("app.keyTaken", key=workbench.key))
     except Exception:
         logging.exception("A tool stopped")
-        workbench.show(text(failure, path=log_path(workbench).resolve()))
+        workbench.show_failure(text(failure, path=log_path(workbench).resolve()))
