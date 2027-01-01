@@ -99,7 +99,7 @@ class _EntryDelegate(QStyledItemDelegate):
 
 def _draw_tile(painter: QPainter, area: QRect, entry: Entry, picture: QImage) -> None:
     colors = theme.colors()
-    place = QRectF(area.left() + 1, area.top() + 2, _PICTURE, _PICTURE)
+    place = QRectF(area.left() + 2, area.top() + 2, _PICTURE, _PICTURE)
     shape = QPainterPath()
     shape.addRoundedRect(place, tokens.SIZE_RADIUS_CTL, tokens.SIZE_RADIUS_CTL)
     painter.save()
@@ -112,7 +112,7 @@ def _draw_tile(painter: QPainter, area: QRect, entry: Entry, picture: QImage) ->
         painter.drawRoundedRect(place.adjusted(-1, -1, 1, 1), tokens.SIZE_RADIUS_CTL + 1, tokens.SIZE_RADIUS_CTL + 1)
     painter.setFont(theme.sans(tokens.SIZE_TYPE_META))
     painter.setPen(QColor(colors.text if entry.is_on else colors.text_muted))
-    below = QRect(area.left(), round(place.bottom()) + 4, area.width() - 6, 18)
+    below = QRect(area.left() + 2, round(place.bottom()) + 4, area.width() - 6, 18)
     name = painter.fontMetrics().elidedText(entry.name, Qt.TextElideMode.ElideRight, below.width())
     painter.drawText(below, Qt.AlignmentFlag.AlignVCenter, name)
 
