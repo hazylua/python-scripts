@@ -8,7 +8,6 @@ BLUE = (230, 170, 140)
 
 
 def draw_scene(*buffs: tuple[int, int, int], hud: bool = True, light: int = 60) -> np.ndarray:
-    """Draws rocky ground with the life globe's corner and one icon per (art, column, row)."""
     noise = np.random.default_rng(light).integers(0, light, (HEIGHT // 8, WIDTH // 8, 3), np.uint8)
     screen = cv2.resize(noise, (WIDTH, HEIGHT), interpolation=cv2.INTER_CUBIC)
     for art, column, row in buffs:

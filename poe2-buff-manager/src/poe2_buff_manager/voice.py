@@ -1,5 +1,6 @@
 import os
 import subprocess
+import wave
 import winsound
 from collections.abc import Callable
 from contextlib import suppress
@@ -8,6 +9,7 @@ from queue import Queue
 from threading import Lock, Thread
 
 from .messages import text as message
+from .recordings import trim_start
 
 _WINDOWS_VOICE = """
 $ErrorActionPreference = 'Stop'
@@ -88,8 +90,9 @@ class Voice:
                 timeout=_LONGEST_SECONDS,
                 creationflags=_QUIETLY,
             )
+            trim_start(unfinished)
             unfinished.replace(recording)
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, EOFError, wave.Error, subprocess.SubprocessError):
             return False
         return True
 

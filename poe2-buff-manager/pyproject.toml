@@ -39,6 +39,6 @@ layers = [
     "poe2_buff_manager.__main__",
     "poe2_buff_manager.reading | poe2_buff_manager.voice | poe2_buff_manager.windows",
     "poe2_buff_manager.session",
-    "poe2_buff_manager.names | poe2_buff_manager.pictures | poe2_buff_manager.watching",
+    "poe2_buff_manager.names | poe2_buff_manager.pictures | poe2_buff_manager.recordings | poe2_buff_manager.watching",
     "poe2_buff_manager.icons | poe2_buff_manager.messages",
 ]
