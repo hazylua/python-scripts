@@ -20,4 +20,3 @@ jobs:
         with:
           messages: |
             noise-ranker/src/noise_ranker/*.py
-            poe2-tools/src/poe2_tools/locales/*.json
