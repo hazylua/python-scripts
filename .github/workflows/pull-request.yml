@@ -20,4 +20,5 @@ jobs:
         with:
           messages: |
             noise-ranker/src/noise_ranker/*.py
+            poe2-buff-manager/src/poe2_buff_manager/locales/*.json
             poe2-grabber/src/poe2_grabber/locales/*.json

@@ -1,0 +1,8 @@
+import json
+from importlib.resources import files
+
+_ENGLISH = json.loads(files(__package__).joinpath("locales/en.json").read_text(encoding="utf-8"))
+
+
+def text(key: str, /, **values: object) -> str:
+    return _ENGLISH[key].format(**values)
