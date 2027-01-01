@@ -5,7 +5,6 @@ Standalone Python scripts. Each folder is its own project with its own `pyprojec
 | Script | What it does |
 | --- | --- |
 | [noise-ranker](noise-ranker/) | Ranks recordings by how loud their noise is and reports level statistics. |
-| [poe2-tools](poe2-tools/) | Runs the Path of Exile 2 tools in one window: an item grabber and a buff manager. Windows only. |
 
 ## Private data
 
@@ -13,4 +12,4 @@ Some scripts run on personal files. Put their inputs in a `private/` folder and 
 
 ## License
 
-[MIT](LICENSE). It covers every version of the repository, including commits made before the license file was added. The exception is [poe2-tools/self-qt](poe2-tools/self-qt/), which has its own [noncommercial license](poe2-tools/self-qt/LICENSE).
+[MIT](LICENSE). It covers every version of the repository, including commits made before the license file was added. The exception is `poe2-tools/self-qt`, which was here on 2027-01-01 and had its own noncommercial license.
