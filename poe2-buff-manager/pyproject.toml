@@ -1,7 +1,7 @@
 [project]
 name = "poe2-buff-manager"
 version = "0.1.0"
-description = "Say out loud when a Path of Exile 2 buff runs out."
+description = "Play a sound when a Path of Exile 2 buff starts or runs out."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -37,8 +37,8 @@ name = "Dependencies point inward"
 type = "layers"
 layers = [
     "poe2_buff_manager.__main__",
-    "poe2_buff_manager.reading | poe2_buff_manager.voice | poe2_buff_manager.windows",
+    "poe2_buff_manager.reading | poe2_buff_manager.speaker | poe2_buff_manager.windows",
     "poe2_buff_manager.session",
-    "poe2_buff_manager.names | poe2_buff_manager.pictures | poe2_buff_manager.recordings | poe2_buff_manager.watching",
+    "poe2_buff_manager.names | poe2_buff_manager.pictures | poe2_buff_manager.tunes | poe2_buff_manager.watching",
     "poe2_buff_manager.icons | poe2_buff_manager.messages",
 ]

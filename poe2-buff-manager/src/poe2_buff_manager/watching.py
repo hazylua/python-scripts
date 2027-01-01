@@ -5,7 +5,7 @@ _SETTLE_SECONDS = 0.4
 
 @dataclass(frozen=True)
 class Presence:
-    is_on: bool = False
+    is_on: bool | None = None
     differs_since: float | None = None
 
 

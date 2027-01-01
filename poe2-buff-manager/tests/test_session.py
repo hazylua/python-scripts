@@ -1,7 +1,7 @@
 import pytest
 from scenes import draw_scene, middle_of
 
-from poe2_buff_manager import session
+from poe2_buff_manager import session, tunes
 from poe2_buff_manager.icons import Box
 from poe2_buff_manager.names import Line
 from poe2_buff_manager.pictures import Folder
@@ -14,8 +14,8 @@ class FakeDesktop:
         self.pointer = (0, 0)
         self.tooltip = None
         self.time = 0.0
-        self.prepared = []
-        self.said = []
+        self.played = []
+        self.shown = []
 
     def take_picture(self, area):
         return self.screen[area.top : area.top + area.height, area.left : area.left + area.width]
@@ -29,11 +29,9 @@ class FakeDesktop:
             take_picture=self.take_picture,
             cursor=lambda: self.pointer,
             read_lines=self.read_lines,
-            click=lambda: None,
-            prepare=self.prepared.append,
-            say=self.said.append,
+            play=self.played.append,
             clock=lambda: self.time,
-            show=lambda _line: None,
+            show=self.shown.append,
         )
 
 
@@ -59,23 +57,29 @@ def play(fake, watching, screen, seconds):
         session.check_buffs(fake.as_desktop(), watching)
 
 
-def test_says_when_a_captured_buff_runs_out(fake, watching):
+def alerts(fake):
+    return [line for line in fake.shown if line.endswith((" on", " out"))]
+
+
+def test_plays_the_low_tune_when_a_captured_buff_runs_out(fake, watching):
     fake.screen = draw_scene((1, 0, 0), (2, 1, 0))
     capture(fake, watching, "ONSLAUGHT", 1)
     play(fake, watching, draw_scene((1, 0, 0), (2, 1, 0)), 3)
-    assert fake.said == ["Onslaught added"]
-    assert fake.prepared == ["Onslaught out"]
+    assert fake.played == [tunes.render_tick(), tunes.render_introduction(tunes.TUNES[0])]
     play(fake, watching, draw_scene((1, 0, 0)), 3)
-    assert fake.said == ["Onslaught added", "Onslaught out"]
+    assert fake.played[2:] == [tunes.render_end(tunes.TUNES[0])]
+    assert alerts(fake) == ["Onslaught out"]
 
 
-def test_says_it_again_when_the_buff_comes_back_and_runs_out(fake, watching):
+def test_plays_the_high_tune_when_the_buff_comes_back(fake, watching):
     fake.screen = draw_scene((1, 0, 0))
     capture(fake, watching, "ONSLAUGHT", 0)
-    for _ in range(2):
-        play(fake, watching, draw_scene((1, 3, 0), (2, 0, 0)), 2)
-        play(fake, watching, draw_scene((2, 0, 0)), 2)
-    assert fake.said.count("Onslaught out") == 2
+    play(fake, watching, draw_scene((2, 0, 0)), 3)
+    play(fake, watching, draw_scene((1, 3, 0), (2, 0, 0)), 2)
+    play(fake, watching, draw_scene((2, 0, 0)), 2)
+    low, high = tunes.render_end(tunes.TUNES[0]), tunes.render_start(tunes.TUNES[0])
+    assert fake.played[2:] == [low, high, low]
+    assert alerts(fake) == ["Onslaught out", "Onslaught on", "Onslaught out"]
 
 
 def test_stays_quiet_while_icons_move_or_flicker(fake, watching):
@@ -84,7 +88,7 @@ def test_stays_quiet_while_icons_move_or_flicker(fake, watching):
     for column in (0, 4, 2):
         play(fake, watching, draw_scene((1, column, 0)), 1)
         play(fake, watching, draw_scene(), 0.3)
-    assert fake.said == ["Onslaught added"]
+    assert alerts(fake) == []
 
 
 def test_stays_quiet_during_loading_screens_and_outside_the_game(fake, watching):
@@ -97,39 +101,72 @@ def test_stays_quiet_during_loading_screens_and_outside_the_game(fake, watching)
     play(fake, watching, buff, 1)
     fake.is_in_front = False
     play(fake, watching, draw_scene(), 5)
-    assert fake.said == ["Onslaught added"]
+    assert alerts(fake) == []
 
 
-def test_says_a_buff_ended_during_a_loading_screen(fake, watching):
+def test_reports_a_buff_that_ended_during_a_loading_screen(fake, watching):
     fake.screen = draw_scene((1, 0, 0))
     capture(fake, watching, "ONSLAUGHT", 0)
     play(fake, watching, draw_scene((1, 0, 0)), 1)
     play(fake, watching, draw_scene(hud=False), 5)
     play(fake, watching, draw_scene(), 3)
-    assert fake.said == ["Onslaught added", "Onslaught out"]
+    assert alerts(fake) == ["Onslaught out"]
 
 
-def test_does_not_announce_a_buff_it_has_not_seen_since_starting(fake, tmp_path):
+@pytest.mark.parametrize("buffs", [(), ((1, 0, 0),)])
+def test_starts_quietly_whether_or_not_the_buff_is_already_on(fake, tmp_path, buffs):
     fake.screen = draw_scene((1, 0, 0))
     capture(fake, session.Watching(Folder(tmp_path)), "ONSLAUGHT", 0)
-    play(fake, session.Watching(Folder(tmp_path)), draw_scene(), 3)
-    assert fake.said == ["Onslaught added"]
+    restarted = session.Watching(Folder(tmp_path))
+    play(fake, restarted, draw_scene(*buffs), 4)
+    assert alerts(fake) == []
+    play(fake, restarted, draw_scene() if buffs else draw_scene((1, 0, 0)), 2)
+    assert alerts(fake) == ["Onslaught out" if buffs else "Onslaught on"]
 
 
-def test_uses_the_file_name_and_forgets_deleted_files(fake, watching, tmp_path):
+def test_gives_each_buff_its_own_tune_and_keeps_it(fake, watching, tmp_path):
+    fake.screen = draw_scene((1, 0, 0), (2, 1, 0), (3, 2, 0))
+    for column, name in enumerate(["ONSLAUGHT", "TAILWIND", "RAGE"]):
+        capture(fake, watching, name, column)
+    first = {buff.name: buff.tune for buff in watching.buffs.values()}
+    assert len(set(first.values())) == 3
+    (tmp_path / "buffs" / "Tailwind.png").rename(tmp_path / "buffs" / "Breeze.png")
+    (tmp_path / "buffs" / "Onslaught.png").unlink()
+    capture(fake, session.Watching(Folder(tmp_path)), "RAGE", 2)
+    restarted = session.Watching(Folder(tmp_path))
+    play(fake, restarted, fake.screen, 1)
+    later = {buff.name: buff.tune for buff in restarted.buffs.values()}
+    assert later == {"Breeze": first["Tailwind"], "Rage": first["Rage"]}
+
+
+def test_keeps_the_tune_of_a_buff_whose_icon_looks_different_now(fake, watching):
+    fake.screen = draw_scene((1, 0, 0), (2, 1, 0))
+    capture(fake, watching, "ONSLAUGHT", 0)
+    capture(fake, watching, "RAGE", 1)
+    fake.screen = draw_scene((1, 0, 0), (4, 1, 0))
+    capture(fake, watching, "RAGE", 1)
+    assert [buff.tune for buff in watching.buffs.values()] == [tunes.TUNES[0], tunes.TUNES[1]]
+
+
+def test_plays_every_tune_by_name(fake, watching, tmp_path):
+    fake.screen = draw_scene((1, 0, 0), (2, 1, 0))
+    capture(fake, watching, "ONSLAUGHT", 0)
+    capture(fake, watching, "RAGE", 1)
+    shown, played = [], []
+    session.play_all(Folder(tmp_path), played.append, shown.append)
+    assert shown == ["Onslaught", "Rage"]
+    assert played == [tunes.render_introduction(tune) for tune in tunes.TUNES[:2]]
+
+
+def test_numbers_buffs_whose_name_it_cannot_read(fake, watching):
     fake.screen = draw_scene((1, 0, 0), (2, 1, 0))
     capture(fake, watching, None, 0)
     capture(fake, watching, None, 1)
-    assert fake.said == ["Buff 1 added", "Buff 2 added"]
-    (tmp_path / "buffs" / "Buff 1.png").rename(tmp_path / "buffs" / "Rage.png")
-    (tmp_path / "buffs" / "Buff 2.png").unlink()
-    play(fake, watching, fake.screen, 3)
-    play(fake, watching, draw_scene(), 1)
-    assert fake.said[2:] == ["Rage out"]
+    assert [buff.name for buff in watching.buffs.values()] == ["Buff 1", "Buff 2"]
 
 
 def test_adds_nothing_when_there_is_no_icon_under_the_cursor(fake, watching, tmp_path):
     fake.pointer = (900, 600)
     session.capture_buff(fake.as_desktop(), watching)
-    assert fake.said == ["No buff here"]
+    assert fake.played == [tunes.render_refusal()]
     assert list(tmp_path.iterdir()) == []

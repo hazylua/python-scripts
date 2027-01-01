@@ -1,3 +1,5 @@
+import hashlib
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,8 +24,8 @@ class Folder:
         return self.path / "last-capture.png"
 
     @property
-    def voices(self) -> Path:
-        return self.path / "voices"
+    def tunes(self) -> Path:
+        return self.path / "tunes.json"
 
 
 def save_picture(path: Path, picture: np.ndarray) -> None:
@@ -37,6 +39,22 @@ def read_picture(path: Path) -> np.ndarray | None:
     except OSError:
         return None
     return cv2.imdecode(np.frombuffer(content, np.uint8), cv2.IMREAD_COLOR) if content else None
+
+
+def fingerprint(picture: np.ndarray) -> str:
+    return hashlib.sha256(picture.tobytes()).hexdigest()[:16]
+
+
+def save_tunes(path: Path, tunes: dict[str, int]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(tunes, indent=2), encoding="utf-8")
+
+
+def read_tunes(path: Path) -> dict[str, int]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def list_versions(folder: Path) -> dict[Path, int]:
