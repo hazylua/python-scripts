@@ -59,6 +59,15 @@ def test_keeps_the_key_when_a_tool_is_turned_off_and_on(window, chosen):
     assert chosen == [(GRABBER, Choice(True, "F2")), (GRABBER, Choice(False, "F2")), (GRABBER, Choice(True, "F2"))]
 
 
+def test_goes_back_to_the_last_message_after_a_passing_one(window):
+    message = find(window, self_qt.Message, "")
+    window.show_failure(GRABBER, "Not running")
+    window.show_passing(GRABBER, "Playing")
+    assert message.accessibleName() == "Playing"
+    window.end_passing(GRABBER)
+    assert message.accessibleName() == "Not running"
+
+
 def test_every_message_fits_in_the_space_kept_for_it(window):
     messages = json.loads(files("poe2_tools").joinpath("locales", "en.json").read_text(encoding="utf-8"))
     fields = {"key": "F12", "path": r"output\errors.log", "name": "Buff 12", "title": "Kraken Blow, Shrine Sceptre"}

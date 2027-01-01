@@ -42,6 +42,12 @@ class ToolWindow(WidgetWindow):
     def show_message(self, tool: Tool, line: str) -> None:
         self._pages[tool].show_message(line)
 
+    def show_passing(self, tool: Tool, line: str) -> None:
+        self._pages[tool].show_passing(line)
+
+    def end_passing(self, tool: Tool) -> None:
+        self._pages[tool].end_passing()
+
     def show_failure(self, tool: Tool, line: str) -> None:
         self._pages[tool].show_failure(line)
 
@@ -57,6 +63,7 @@ class _Page(QWidget):
         self._actions = actions
         self._item = item
         self._shown: tuple[Entry, ...] = ()
+        self._lasting = ("", "text_muted")
         self._entries = Entries(tool.name, tool.when_empty)
         self._message = Message(_MESSAGE_LINES)
         self._power = GlyphButton("power", "")
@@ -82,11 +89,19 @@ class _Page(QWidget):
         self._show_power()
 
     def show_message(self, line: str) -> None:
-        self._message.show_message(line)
+        self._lasting = (line, "text_muted")
+        self.end_passing()
         self._item.show_dot("success" if self._choice.is_on else None)
 
+    def show_passing(self, line: str) -> None:
+        self._message.show_message(line)
+
+    def end_passing(self) -> None:
+        self._message.show_message(*self._lasting)
+
     def show_failure(self, line: str) -> None:
-        self._message.show_message(line, "danger")
+        self._lasting = (line, "danger")
+        self.end_passing()
         self._item.show_dot("danger")
 
     def show_entries(self, entries: tuple[Entry, ...]) -> None:

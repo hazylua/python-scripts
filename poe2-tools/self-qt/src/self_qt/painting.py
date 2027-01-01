@@ -1,5 +1,5 @@
-from PySide6.QtCore import QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from . import theme, tokens
@@ -9,6 +9,22 @@ def smooth(widget: QWidget) -> QPainter:
     painter = QPainter(widget)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     return painter
+
+
+def draw_words(painter: QPainter, area: QRect, words: str) -> None:
+    """Draws one line as shapes, because Windows gives Qt's own text colored edges and uneven stems.
+
+    Light letters look thin drawn once, so they are drawn twice, which comes to what egui does to them.
+    """
+    metrics = QFontMetricsF(painter.font())
+    baseline = round(area.top() + (area.height() - metrics.height()) / 2 + metrics.ascent())
+    letters = QPainterPath()
+    letters.addText(QPointF(area.left(), baseline), painter.font(), words)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    for _ in range(2 if theme.is_dark() else 1):
+        painter.fillPath(letters, painter.pen().color())
+    painter.restore()
 
 
 def draw_frame(

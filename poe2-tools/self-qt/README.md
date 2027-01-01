@@ -35,6 +35,7 @@ This writes `src/self_qt/tokens.py`, `src/self_qt/wordmark.json` and `DESIGN_SYS
 - `WidgetWindow` and the tiles of `Entries` aren't SELF components. The window is laid out like undertone, in [hazylua/widgets](https://github.com/hazylua/widgets).
 - The wordmark isn't a link, so its underscore shows only under the pointer.
 - Hovered colors change at once.
+- Words are drawn as shapes, like egui draws them, because Windows gives Qt's own text colored edges. Tooltips still have them.
 
 ## License
 

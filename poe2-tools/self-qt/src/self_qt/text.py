@@ -1,8 +1,9 @@
-from PySide6.QtCore import QEvent, QPointF, QSize, Qt
+from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent, QTextLayout, QTextOption
 from PySide6.QtWidgets import QLabel, QWidget
 
 from . import theme, tokens
+from .painting import draw_words
 
 
 class Text(QLabel):
@@ -11,17 +12,11 @@ class Text(QLabel):
         self._color = color
         self.setFont(font)
         self.setTextFormat(Qt.TextFormat.PlainText)
-        self._apply_color()
 
-    def changeEvent(self, event: QEvent) -> None:
-        if event.type() == QEvent.Type.ApplicationPaletteChange:
-            self._apply_color()
-        super().changeEvent(event)
-
-    def _apply_color(self) -> None:
-        palette = self.palette()
-        palette.setColor(self.foregroundRole(), QColor(getattr(theme.colors(), self._color)))
-        self.setPalette(palette)
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setPen(QColor(getattr(theme.colors(), self._color)))
+        draw_words(painter, self.contentsRect(), self.text())
 
 
 class Message(QWidget):
@@ -37,7 +32,7 @@ class Message(QWidget):
     def show_message(self, words: str, color: str = "text_muted") -> None:
         self._words, self._color = words, color
         self.setAccessibleName(words)
-        self.setToolTip(words if len(self._wrap(words)) > self._lines else "")
+        self.setToolTip(words if len(wrap(words, self.font(), self.width())) > self._lines else "")
         self.update()
 
     def sizeHint(self) -> QSize:
@@ -50,25 +45,25 @@ class Message(QWidget):
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setPen(QColor(getattr(theme.colors(), self._color)))
-        lines = self._wrap(self._words)
-        metrics = QFontMetrics(self.font())
+        lines = wrap(self._words, self.font(), self.width())
         if len(lines) > self._lines:
+            metrics = QFontMetrics(self.font())
             rest = self._words[len("".join(lines[: self._lines - 1])) :]
             lines = [*lines[: self._lines - 1], metrics.elidedText(rest, Qt.TextElideMode.ElideRight, self.width())]
-        top = (self._line_height - metrics.height()) / 2 + metrics.ascent()
         for number, line in enumerate(lines):
-            painter.drawText(QPointF(0, number * self._line_height + top), line)
+            draw_words(painter, QRect(0, number * self._line_height, self.width(), self._line_height), line)
 
-    def _wrap(self, words: str) -> list[str]:
-        layout = QTextLayout(words, self.font())
-        layout.setTextOption(_ANYWHERE)
-        layout.beginLayout()
-        lines = []
-        while (line := layout.createLine()).isValid():
-            line.setLineWidth(self.width())
-            lines.append(words[line.textStart() : line.textStart() + line.textLength()])
-        layout.endLayout()
-        return lines
+
+def wrap(words: str, font: QFont, width: int) -> list[str]:
+    layout = QTextLayout(words, font)
+    layout.setTextOption(_ANYWHERE)
+    layout.beginLayout()
+    lines = []
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(width)
+        lines.append(words[line.textStart() : line.textStart() + line.textLength()])
+    layout.endLayout()
+    return lines
 
 
 _ANYWHERE = QTextOption()

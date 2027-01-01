@@ -1,4 +1,5 @@
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import self_qt
@@ -17,10 +18,13 @@ from .window import Actions, ToolWindow
 
 _POLL_MS = 200
 _STOP_SECONDS = 3
+_PASSING_MS = 2000
 
 
 class _Reports(QObject):
     message = Signal(object, str)
+    passing = Signal(object, str)
+    pressed = Signal(object)
     failure = Signal(object, str)
     entries = Signal(object, object)
 
@@ -62,7 +66,8 @@ def run_app(output: Path, asked_to_open: int) -> None:
             show_off(tool)
 
     def press(tool: Tool, button: Button) -> None:
-        running.press(button.press, workbench(tool))
+        passing = replace(workbench(tool), show=lambda line: reports.passing.emit(tool, line))
+        running.press(button.press, passing, lambda: reports.pressed.emit(tool))
 
     def show_off(tool: Tool) -> None:
         window.show_message(tool, text("app.off", key=choices[tool.folder].key))
@@ -93,6 +98,8 @@ def run_app(output: Path, asked_to_open: int) -> None:
     place.restore(saved_place, window)
     window.closed.connect(hide_window)
     reports.message.connect(window.show_message)
+    reports.passing.connect(window.show_passing)
+    reports.pressed.connect(lambda tool: QTimer.singleShot(_PASSING_MS, lambda: window.end_passing(tool)))
     reports.failure.connect(window.show_failure)
     reports.entries.connect(window.show_entries)
 

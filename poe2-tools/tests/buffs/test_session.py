@@ -171,7 +171,7 @@ def test_plays_every_tune_by_name(fake, watching, tmp_path):
     capture(fake, watching, "RAGE", 1)
     shown, played = [], []
     session.play_all(Folder(tmp_path), played.append, shown.append)
-    assert shown == ["Onslaught", "Rage"]
+    assert shown == ["Playing the tune of Onslaught", "Playing the tune of Rage"]
     assert played == [tunes.render_introduction(tune) for tune in tunes.TUNES[:2]]
 
 

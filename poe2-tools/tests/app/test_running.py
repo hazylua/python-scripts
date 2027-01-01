@@ -74,6 +74,5 @@ def test_says_when_a_button_fails(workbench, shown):
     def fail(_workbench):
         raise ValueError
 
-    running.press(fail, workbench)
-    time.sleep(0.1)
+    running.press(fail, workbench, lambda: None).join(2)
     assert shown[-1].startswith("That didn't work.")

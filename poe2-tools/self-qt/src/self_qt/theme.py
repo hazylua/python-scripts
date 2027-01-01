@@ -2,7 +2,7 @@ from importlib.resources import files
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolTip
 
 from . import tokens
 
@@ -15,18 +15,24 @@ def install(app: QApplication) -> None:
         font = files("self_qt").joinpath("fonts", "ibm-plex-sans", f"IBMPlexSans-{weight}.ttf")
         QFontDatabase.addApplicationFontFromData(font.read_bytes())
     app.setFont(sans(tokens.SIZE_TYPE_BODY))
+    QToolTip.setFont(sans(tokens.SIZE_TYPE_META))
     app.setPalette(_palette())
     app.styleHints().colorSchemeChanged.connect(lambda _scheme: app.setPalette(_palette()))
 
 
 def colors() -> tokens.Colors:
-    return tokens.DARK if QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark else tokens.LIGHT
+    return tokens.DARK if is_dark() else tokens.LIGHT
+
+
+def is_dark() -> bool:
+    return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
 
 def sans(size: int, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
     font = QFont(_SANS)
     font.setPixelSize(size)
     font.setWeight(weight)
+    font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
     return font
 
 

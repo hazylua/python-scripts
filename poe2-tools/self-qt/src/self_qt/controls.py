@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QAbstractButton
 
 from . import glyphs, theme, tokens
 from .glyphs import Glyph
-from .painting import smooth
+from .painting import draw_words, smooth
 
 _KEYBOARD = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason, Qt.FocusReason.ShortcutFocusReason)
 _GLYPH = 16
@@ -90,7 +90,7 @@ class NavItem(Control):
             painter.drawEllipse(QPointF(self.width() - 12, self.height() / 2), 3, 3)
         painter.setPen(QColor(colors.text if self.isChecked() or self.underMouse() else colors.text_muted))
         left = tokens.SIZE_RAIL + 2 * tokens.SIZE_SPACE
-        painter.drawText(self.rect().adjusted(left, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, self.text())
+        draw_words(painter, self.rect().adjusted(left, 0, 0, 0), self.text())
 
     def _shape(self) -> QPainterPath:
         rounded, square = QPainterPath(), QPainterPath()

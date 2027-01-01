@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QFrame, QListWidget, QListWidgetItem, QStyle, QSty
 
 from . import theme, tokens
 from .controls import Control
-from .painting import draw_frame, scroll_style, smooth, stroke
+from .painting import draw_frame, draw_words, scroll_style, smooth, stroke
 
 
 class Select(Control):
@@ -32,7 +32,7 @@ class Select(Control):
         painter = smooth(self)
         draw_frame(painter, self.rect(), colors.surface, colors.border_strong)
         painter.setPen(QColor(colors.text))
-        painter.drawText(self.rect().adjusted(13, 0, -37, 0), Qt.AlignmentFlag.AlignVCenter, self.value)
+        draw_words(painter, self.rect().adjusted(13, 0, -37, 0), self.value)
         painter.setPen(stroke(colors.text if self.underMouse() else colors.text_muted))
         middle = QPointF(self.width() - 19, self.height() / 2)
         painter.drawPolyline([middle + QPointF(-3, -1.5), middle + QPointF(0, 1.5), middle + QPointF(3, -1.5)])
@@ -133,7 +133,7 @@ class _OptionDelegate(QStyledItemDelegate):
         painter.setPen(QColor(colors.text))
         painter.setFont(theme.sans(tokens.SIZE_TYPE_BODY))
         words = index.data(Qt.ItemDataRole.DisplayRole)
-        painter.drawText(option.rect.adjusted(8, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, words)
+        draw_words(painter, option.rect.adjusted(8, 0, 0, 0), words)
         if words == self._value:
             painter.setPen(stroke(colors.accent))
             corner = QPointF(option.rect.right() - 27, option.rect.center().y() - 7.5)

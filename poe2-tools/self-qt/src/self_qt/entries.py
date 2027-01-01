@@ -6,7 +6,8 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPainterPath, Q
 from PySide6.QtWidgets import QFrame, QListWidget, QListWidgetItem, QStyledItemDelegate
 
 from . import theme, tokens
-from .painting import scroll_style
+from .painting import draw_words, scroll_style
+from .text import wrap
 
 _TILE = QSize(70, 76)
 _PICTURE = 48
@@ -75,8 +76,13 @@ class Entries(QListWidget):
         painter = QPainter(self.viewport())
         painter.setFont(theme.sans(tokens.SIZE_TYPE_SMALL))
         painter.setPen(QColor(theme.colors().text_muted))
-        flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
-        painter.drawText(self.viewport().rect().adjusted(24, 0, -24, 0), flags, self._when_empty)
+        room = self.viewport().rect().adjusted(24, 0, -24, 0)
+        lines = [line.rstrip() for line in wrap(self._when_empty, painter.font(), room.width())]
+        height = round(tokens.SIZE_TYPE_SMALL * 1.45)
+        top = room.center().y() - len(lines) * height // 2
+        for number, line in enumerate(lines):
+            left = room.center().x() - painter.fontMetrics().horizontalAdvance(line) // 2
+            draw_words(painter, QRect(left, top + number * height, room.width(), height), line)
 
 
 class _Drawn:
@@ -114,16 +120,16 @@ def _draw_tile(painter: QPainter, area: QRect, entry: Entry, picture: QImage) ->
     painter.setPen(QColor(colors.text if entry.is_on else colors.text_muted))
     below = QRect(area.left() + 2, round(place.bottom()) + 4, area.width() - 6, 18)
     name = painter.fontMetrics().elidedText(entry.name, Qt.TextElideMode.ElideRight, below.width())
-    painter.drawText(below, Qt.AlignmentFlag.AlignVCenter, name)
+    draw_words(painter, below, name)
 
 
 def _draw_row(painter: QPainter, area: QRect, entry: Entry, number: int) -> None:
     colors = theme.colors()
     painter.setFont(theme.sans(tokens.SIZE_TYPE_META))
     painter.setPen(QColor(colors.text_muted))
-    painter.drawText(area, Qt.AlignmentFlag.AlignVCenter, str(number))
+    draw_words(painter, area, str(number))
     painter.setFont(theme.sans(tokens.SIZE_TYPE_SMALL))
     painter.setPen(QColor(colors.text))
     words = area.adjusted(_NUMBER, 0, -8, 0)
     name = painter.fontMetrics().elidedText(entry.name, Qt.TextElideMode.ElideRight, words.width())
-    painter.drawText(words, Qt.AlignmentFlag.AlignVCenter, name)
+    draw_words(painter, words, name)

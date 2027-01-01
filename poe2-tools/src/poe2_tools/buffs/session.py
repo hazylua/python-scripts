@@ -154,7 +154,7 @@ def play_all(folder: pictures.Folder, play: Callable[[bytes], None], show: Calla
         number = numbers.get(pictures.fingerprint(picture)) if picture is not None else None
         if number is not None:
             found = True
-            show(path.stem)
+            show(text("buffs.watch.playing", name=path.stem))
             play(tunes.render_introduction(tunes.TUNES[number]))
     if not found:
         show(text("buffs.watch.none"))
