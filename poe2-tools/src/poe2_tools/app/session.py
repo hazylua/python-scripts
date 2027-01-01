@@ -2,26 +2,27 @@ import sys
 from pathlib import Path
 
 import self_qt
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
-from self_qt import tokens
 
 from ..shared.hotkeys import key_and_ticks
 from ..shared.messages import text
 from ..shared.speaker import Speaker
 from ..shared.tool import Button, Tool, Workbench
-from . import desktop, running
+from . import desktop, place, running
 from .settings import Choice, list_free_keys, read_choices, save_choices
 from .tools import TOOLS
-from .window import Actions, build_window
+from .window import Actions, ToolWindow
 
 _POLL_MS = 200
 _STOP_SECONDS = 3
 
 
 class _Reports(QObject):
-    arrived = Signal(object, str, str)
+    message = Signal(object, str)
+    failure = Signal(object, str)
+    entries = Signal(object, object)
 
 
 def run_app(output: Path, asked_to_open: int) -> None:
@@ -40,8 +41,9 @@ def run_app(output: Path, asked_to_open: int) -> None:
         return Workbench(
             key=choices[tool.folder].key,
             output=output / tool.folder,
-            show=lambda line: reports.arrived.emit(tool, line, "success"),
-            show_failure=lambda line: reports.arrived.emit(tool, line, "danger"),
+            show=lambda line: reports.message.emit(tool, line),
+            show_failure=lambda line: reports.failure.emit(tool, line),
+            show_entries=lambda entries: reports.entries.emit(tool, entries),
             play=speaker.play,
             play_and_wait=speaker.play_and_wait,
         )
@@ -62,11 +64,12 @@ def run_app(output: Path, asked_to_open: int) -> None:
     def press(tool: Tool, button: Button) -> None:
         running.press(button.press, workbench(tool))
 
-    def show_report(tool: Tool, line: str, tone: str) -> None:
-        statuses[tool].show_status(line, tone if choices[tool.folder].is_on or tone == "danger" else "text_muted")
-
     def show_off(tool: Tool) -> None:
-        statuses[tool].show_status(text("app.off"), "text_muted")
+        window.show_message(tool, text("app.off", key=choices[tool.folder].key))
+
+    def hide_window() -> None:
+        place.save(saved_place, window)
+        window.hide()
 
     def open_window() -> None:
         window.showNormal()
@@ -75,25 +78,23 @@ def run_app(output: Path, asked_to_open: int) -> None:
 
     def quit_app() -> None:
         tray.hide()
+        place.save(saved_place, window)
         for run in runs.values():
             run.stopping.set()
         for run in runs.values():
             run.thread.join(_STOP_SECONDS)
         app.quit()
 
-    def color_title_bar() -> None:
-        colors = self_qt.colors()
-        desktop.color_title_bar(int(window.winId()), colors.room, colors == tokens.DARK)
-
-    window, statuses = build_window(
+    window = ToolWindow(
         {tool: choices[tool.folder] for tool in TOOLS},
         Actions(choose=choose, press=press, list_free_keys=lambda tool: list_free_keys(choices, tool)),
     )
-    window.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
-    window.closed.connect(window.hide)
-    reports.arrived.connect(show_report)
-    color_title_bar()
-    app.styleHints().colorSchemeChanged.connect(lambda _scheme: color_title_bar())
+    saved_place = output / "window-place"
+    place.restore(saved_place, window)
+    window.closed.connect(hide_window)
+    reports.message.connect(window.show_message)
+    reports.failure.connect(window.show_failure)
+    reports.entries.connect(window.show_entries)
 
     menu = QMenu()
     menu.addAction(text("app.open"), open_window)
@@ -105,6 +106,7 @@ def run_app(output: Path, asked_to_open: int) -> None:
     tray.show()
 
     for tool in TOOLS:
+        window.show_entries(tool, tool.read_entries(output / tool.folder))
         start(tool) if choices[tool.folder].is_on else show_off(tool)
     poll = QTimer(interval=_POLL_MS)
     poll.timeout.connect(lambda: desktop.is_signaled(asked_to_open) and open_window())

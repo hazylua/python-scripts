@@ -1,15 +1,19 @@
+from .controls import GlyphButton, NavItem
+from .entries import Entries, Entry
+from .select import Select
+from .text import Message, Text
 from .theme import colors, install
-from .widgets import Button, Select, StatusLine, Switch, Text, TopBar, Window, add_section
+from .window import WidgetWindow
 
 __all__ = [
-    "Button",
+    "Entries",
+    "Entry",
+    "GlyphButton",
+    "Message",
+    "NavItem",
     "Select",
-    "StatusLine",
-    "Switch",
     "Text",
-    "TopBar",
-    "Window",
-    "add_section",
+    "WidgetWindow",
     "colors",
     "install",
 ]

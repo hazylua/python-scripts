@@ -17,14 +17,17 @@ COLORS = (
     "accent",
     "accent-contrast",
     "accent-fill",
+    "accent-fill-hover",
     "success",
     "danger",
     "brand",
     "brand-haze",
     "brand-scheme-end",
+    "brand-tint",
     "shadow-pop",
 )
 NUMBERS = (
+    "size-type-meta",
     "size-type-small",
     "size-type-body",
     "size-type-prose",
@@ -32,7 +35,9 @@ NUMBERS = (
     "size-space",
     "size-radius-ctl",
     "size-control-h",
+    "size-control-h-sm",
     "size-icon-stroke",
+    "size-rail",
     "duration-fast",
 )
 PIXELS = {"px": 1, "rem": 16, "ms": 1}
@@ -56,7 +61,10 @@ def render(source: Path) -> str:
         lines += ["", "" if constant == "LIGHT" else None, f"{constant} = Colors("]
         lines += [f'    {snake(name)}="{color(tokens, name)}",' for name in COLORS] + [")"]
     compact = base | read(source / "tokens" / "compact.json")
-    lines += ["", *(f"{snake(name).upper()} = {number(compact, name)}" for name in (*NUMBERS, "size-radius-card"))]
+    roomy = base | read(source / "tokens" / "roomy.json")
+    lines += ["", *(f"{snake(name).upper()} = {number(compact, name)}" for name in NUMBERS)]
+    lines += [f"SIZE_RADIUS_LAYER = {number(compact, 'size-radius-card')}"]
+    lines += [f"SIZE_RADIUS_CARD = {number(roomy, 'size-radius-card')}"]
     return "\n".join(line for line in lines if line is not None) + "\n"
 
 

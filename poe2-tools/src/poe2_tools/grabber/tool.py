@@ -38,6 +38,7 @@ def _desktop(workbench: Workbench) -> session.Desktop:
         play=lambda notes: workbench.play(_render(notes)),
         now=datetime.now,
         show=workbench.show,
+        show_entries=workbench.show_entries,
     )
 
 
@@ -47,8 +48,9 @@ GRABBER = Tool(
     folder="item-grabber",
     name=text("grabber.name"),
     key_label=text("grabber.key"),
+    when_empty=text("grabber.empty"),
     default_key="F7",
     tick_ms=50,
     run=_run,
-    buttons=(Button(text("grabber.openLists"), lambda workbench: open_folder(workbench.output)),),
+    buttons=(Button(text("grabber.openLists"), "folder", lambda workbench: open_folder(workbench.output)),),
 )

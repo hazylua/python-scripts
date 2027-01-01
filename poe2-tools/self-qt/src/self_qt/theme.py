@@ -40,6 +40,8 @@ def _palette() -> QPalette:
         QPalette.ColorRole.WindowText: shown.text,
         QPalette.ColorRole.Text: shown.text,
         QPalette.ColorRole.ButtonText: shown.text,
+        QPalette.ColorRole.ToolTipBase: shown.room,
+        QPalette.ColorRole.ToolTipText: shown.text,
         QPalette.ColorRole.Highlight: shown.accent_fill,
         QPalette.ColorRole.HighlightedText: shown.accent_contrast,
     }.items():

@@ -7,15 +7,20 @@ import self_qt
 
 self_qt.install(app)  # once, after creating the QApplication
 
-window = self_qt.Window("Notes", width=520)
-window.column.addWidget(self_qt.TopBar("notes"))
-body = self_qt.add_section(window, "Sync", [self_qt.Switch("Sync", is_on=True)])
-body.addWidget(self_qt.Button("Sync now"))
+window = self_qt.WidgetWindow("Notes", "notes", close="Hide", width=460, height=336, sidebar=140)
+window.sidebar.addWidget(self_qt.NavItem("Today"))
+notes = self_qt.Entries("Today", when_empty="Notes you write show up here.")
+window.sheet.addWidget(notes)
+window.closed.connect(window.hide)
 ```
 
 - `tokens` has SELF's colors for light and dark, and its sizes.
 - `theme` loads the font and follows the system's choice of light or dark, also while the app is open.
-- `widgets` has `Window`, which draws the keyboard's focus ring, `TopBar` with the wordmark, `add_section` for a titled part of the sheet, `Switch`, `Select`, the secondary `Button`, `StatusLine` (a Dot with its word) and `Text`. More are added when an app needs them.
+- `WidgetWindow` is a small desktop widget: a rounded card without a title bar, with the wordmark, a close button, a sidebar and a sheet. It can be dragged from any empty part, has no button in the taskbar, and draws the keyboard's focus ring.
+- `NavItem` goes in the sidebar, with a dot for its state. `GlyphButton`, `Select`, `Text` and `Message`, which keeps its space so nothing moves, go in the sheet.
+- `Entries` lists things as tiles when they have pictures, and as numbered rows when they don't.
+
+More are added when an app needs them.
 
 ## Update to a new SELF version
 
@@ -27,10 +32,9 @@ This writes `src/self_qt/tokens.py`, `src/self_qt/wordmark.json` and `DESIGN_SYS
 
 ## Differences from SELF
 
-- The top bar is opaque. Qt can't blur what is behind it.
+- `WidgetWindow` and the tiles of `Entries` aren't SELF components. The window is laid out like undertone, in [hazylua/widgets](https://github.com/hazylua/widgets).
 - The wordmark isn't a link, so its underscore shows only under the pointer.
-- Only the Switch changes smoothly. Hovered borders change at once.
-- Text that wraps has Qt's own line height.
+- Hovered colors change at once.
 
 ## License
 

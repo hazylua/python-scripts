@@ -49,4 +49,4 @@ def _guard(work: Callable[[], None], workbench: Workbench, failure: str) -> None
         workbench.show_failure(text("app.keyTaken", key=workbench.key))
     except Exception:
         logging.exception("A tool stopped")
-        workbench.show_failure(text(failure, path=log_path(workbench).resolve()))
+        workbench.show_failure(text(failure, path=Path(*log_path(workbench).resolve().parts[-2:])))
