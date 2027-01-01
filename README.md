@@ -5,8 +5,7 @@ Standalone Python scripts. Each folder is its own project with its own `pyprojec
 | Script | What it does |
 | --- | --- |
 | [noise-ranker](noise-ranker/) | Ranks recordings by how loud their noise is and reports level statistics. |
-| [poe2-buff-manager](poe2-buff-manager/) | Plays a signature tune when a Path of Exile 2 buff starts or runs out. Windows only. |
-| [poe2-grabber](poe2-grabber/) | Collects the Path of Exile 2 items you copy into one list for Claude. Windows only. |
+| [poe2-tools](poe2-tools/) | Runs the Path of Exile 2 tools in one window: an item grabber and a buff manager. Windows only. |
 
 ## Private data
 
