@@ -5,6 +5,7 @@ Standalone Python scripts. Each folder is its own project with its own `pyprojec
 | Script | What it does |
 | --- | --- |
 | [noise-ranker](noise-ranker/) | Ranks recordings by how loud their noise is and reports level statistics. |
+| [poe2-grabber](poe2-grabber/) | Collects the Path of Exile 2 items you copy into one list for Claude. Windows only. |
 
 ## Private data
 

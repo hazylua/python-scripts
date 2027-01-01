@@ -1,0 +1,37 @@
+[project]
+name = "poe2-grabber"
+version = "0.1.0"
+description = "Collect the Path of Exile 2 items you copy into one list for Claude."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+poe2-grabber = "poe2_grabber.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "import-linter>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "poe2_grabber"
+
+[[tool.importlinter.contracts]]
+name = "Dependencies point inward"
+type = "layers"
+layers = [
+    "poe2_grabber.__main__",
+    "poe2_grabber.session",
+    "poe2_grabber.listing | poe2_grabber.sounds | poe2_grabber.windows",
+    "poe2_grabber.items | poe2_grabber.messages",
+]
