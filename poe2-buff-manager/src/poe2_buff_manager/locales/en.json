@@ -1,0 +1,22 @@
+{
+  "cli.description": "Say out loud when a Path of Exile 2 buff runs out.",
+  "cli.key": "key that adds the buff under the cursor, F1 to F24 (default: F6)",
+  "cli.output": "folder for the buff pictures and recordings (default: ./output)",
+  "cli.voiceScript": "PowerShell script that records the alerts, given -Text and -Output (default: the Windows voice)",
+  "cli.windowsOnly": "poe2-buff-manager only runs on Windows.",
+  "cli.noVoiceScript": "There's no voice script at {path}",
+  "cli.keyTaken": "{key} is already used by another program. Pick another one, for example --key F5.",
+  "session.ready": "Hover over a buff in the game until you see its name, then press {key}.",
+  "capture.notInGame": "No buff added: Path of Exile 2 isn't the active window.",
+  "capture.noIcon": "No buff icon under the cursor.",
+  "capture.noIconSpoken": "No buff here",
+  "capture.added": "Added {name}",
+  "capture.addedSpoken": "{name} added",
+  "capture.unnamed": "Added as {name}, because I couldn't read its name. To fix it, rename {path}",
+  "capture.unnamedBuff": "Buff {number}",
+  "watch.list": "Watching: {names}",
+  "watch.out": "{name} out",
+  "watch.outSpoken": "{name} out",
+  "voice.windowsFailed": "Couldn't say \"{text}\" with the Windows voice.",
+  "voice.scriptFailed": "{script} couldn't record \"{text}\". The Windows voice says it instead."
+}
