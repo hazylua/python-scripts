@@ -6,6 +6,7 @@ import numpy as np
 
 from . import icons, names, pictures, tunes, watching
 from ..shared.messages import text
+from ..shared.tool import Entry
 
 _BAR_WIDTH, _BAR_HEIGHT = 0.9, 0.25
 _GLOBE_WIDTH, _GLOBE_TOP = 0.05, 0.9
@@ -30,11 +31,13 @@ class Desktop:
     play: Callable[[bytes], None]
     clock: Callable[[], float]
     show: Callable[[str], None]
+    show_entries: Callable[[tuple[Entry, ...]], None]
 
 
 @dataclass
 class Buff:
     name: str
+    image: bytes
     picture: np.ndarray
     tune: tunes.Tune
     presence: watching.Presence = field(default_factory=watching.Presence)
@@ -75,10 +78,11 @@ def capture_buff(desktop: Desktop, watching_now: Watching) -> None:
     _pass_tune_on(watching_now, path, picture)
     pictures.save_picture(path, picture)
     pictures.save_picture(folder.life_globe, _cut_life_globe(screen))
-    desktop.show(text("buffs.capture.added" if name else "buffs.capture.unnamed", name=path.stem, path=path.resolve()))
+    desktop.show(text("buffs.capture.added" if name else "buffs.capture.unnamed", name=path.stem))
     reload_buffs(desktop, watching_now)
     added = watching_now.buffs[path]
     added.presence = watching.Presence(is_on=True)
+    _show_buffs(desktop, watching_now)
     desktop.play(tunes.render_introduction(added.tune))
 
 
@@ -113,6 +117,7 @@ def check_buffs(desktop: Desktop, watching_now: Watching) -> None:
         else:
             desktop.play(tunes.render_end(buff.tune))
             desktop.show(text("buffs.watch.out", name=buff.name))
+    _show_buffs(desktop, watching_now)
 
 
 def reload_buffs(desktop: Desktop, watching_now: Watching) -> None:
@@ -123,18 +128,22 @@ def reload_buffs(desktop: Desktop, watching_now: Watching) -> None:
     numbers = pictures.read_tunes(watching_now.folder.tunes)
     buffs, used = {}, {}
     for path, version in versions.items():
-        picture = pictures.read_picture(path)
-        if picture is None:
+        picture, image = pictures.read_picture(path), pictures.read_image(path)
+        if picture is None or image is None:
             continue
         key = pictures.fingerprint(picture)
         used[key] = numbers[key] if key in numbers else tunes.pick_free([*numbers.values(), *used.values()])
         known = watching_now.buffs.get(path) if watching_now.versions.get(path) == version else None
-        buffs[path] = known or Buff(path.stem, picture, tunes.TUNES[used[key]])
+        buffs[path] = known or Buff(path.stem, image, picture, tunes.TUNES[used[key]])
     pictures.save_tunes(watching_now.folder.tunes, used)
     watching_now.buffs, watching_now.versions = buffs, versions
     watching_now.life_globe = pictures.read_picture(watching_now.folder.life_globe)
-    if buffs:
-        desktop.show(text("buffs.watch.list", names=", ".join(buff.name for buff in buffs.values())))
+    _show_buffs(desktop, watching_now)
+
+
+def read_entries(folder: pictures.Folder) -> tuple[Entry, ...]:
+    images = {path.stem: pictures.read_image(path) for path in pictures.list_versions(folder.buffs)}
+    return tuple(Entry(name, image) for name, image in images.items() if image)
 
 
 def play_all(folder: pictures.Folder, play: Callable[[bytes], None], show: Callable[[str], None]) -> None:
@@ -145,10 +154,15 @@ def play_all(folder: pictures.Folder, play: Callable[[bytes], None], show: Calla
         number = numbers.get(pictures.fingerprint(picture)) if picture is not None else None
         if number is not None:
             found = True
-            show(path.stem)
+            show(text("buffs.watch.playing", name=path.stem))
             play(tunes.render_introduction(tunes.TUNES[number]))
     if not found:
         show(text("buffs.watch.none"))
+
+
+def _show_buffs(desktop: Desktop, watching_now: Watching) -> None:
+    buffs = watching_now.buffs.values()
+    desktop.show_entries(tuple(Entry(buff.name, buff.image, buff.presence.is_on is True) for buff in buffs))
 
 
 def _pass_tune_on(watching_now: Watching, path: Path, picture: np.ndarray) -> None:

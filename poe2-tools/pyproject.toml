@@ -1,6 +1,6 @@
 [project]
 name = "poe2-tools"
-version = "0.1.0"
+version = "0.3.0"
 description = "Run the Path of Exile 2 tools in one window."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -10,13 +10,16 @@ dependencies = [
     "numpy>=2",
     "onnxruntime>=1.22",
     "opencv-python-headless>=4.10",
-    "pillow>=11",
-    "pystray>=0.19",
+    "pyside6-essentials>=6.9",
     "rapidocr>=3.10",
+    "self-qt",
 ]
 
 [project.gui-scripts]
 poe2-tools = "poe2_tools.app.main:main"
+
+[tool.uv.sources]
+self-qt = { path = "self-qt", editable = true }
 
 [dependency-groups]
 dev = [
@@ -29,7 +32,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "self-qt/tests"]
 pythonpath = ["tests"]
 addopts = "--import-mode=importlib"
 

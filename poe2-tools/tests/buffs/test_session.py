@@ -16,6 +16,7 @@ class FakeDesktop:
         self.time = 0.0
         self.played = []
         self.shown = []
+        self.entries = ()
 
     def take_picture(self, area):
         return self.screen[area.top : area.top + area.height, area.left : area.left + area.width]
@@ -32,6 +33,7 @@ class FakeDesktop:
             play=self.played.append,
             clock=lambda: self.time,
             show=self.shown.append,
+            show_entries=lambda entries: setattr(self, "entries", entries),
         )
 
 
@@ -80,6 +82,21 @@ def test_plays_the_high_tune_when_the_buff_comes_back(fake, watching):
     low, high = tunes.render_end(tunes.TUNES[0]), tunes.render_start(tunes.TUNES[0])
     assert fake.played[2:] == [low, high, low]
     assert alerts(fake) == ["Onslaught out", "Onslaught on", "Onslaught out"]
+
+
+def test_lights_up_the_buffs_that_are_on(fake, watching, tmp_path):
+    both = draw_scene((1, 0, 0), (2, 1, 0))
+    fake.screen = both
+    capture(fake, watching, "ONSLAUGHT", 0)
+    capture(fake, watching, "RAGE", 1)
+    play(fake, watching, both, 3)
+    assert [(entry.name, entry.is_on) for entry in fake.entries] == [("Onslaught", True), ("Rage", True)]
+    play(fake, watching, draw_scene((2, 1, 0)), 3)
+    assert [entry.is_on for entry in fake.entries] == [False, True]
+    saved = session.read_entries(Folder(tmp_path))
+    assert [(entry.name, entry.picture, entry.is_on) for entry in saved] == [
+        (entry.name, entry.picture, False) for entry in fake.entries
+    ]
 
 
 def test_stays_quiet_while_icons_move_or_flicker(fake, watching):
@@ -154,7 +171,7 @@ def test_plays_every_tune_by_name(fake, watching, tmp_path):
     capture(fake, watching, "RAGE", 1)
     shown, played = [], []
     session.play_all(Folder(tmp_path), played.append, shown.append)
-    assert shown == ["Onslaught", "Rage"]
+    assert shown == ["Playing the tune of Onslaught", "Playing the tune of Rage"]
     assert played == [tunes.render_introduction(tune) for tune in tunes.TUNES[:2]]
 
 

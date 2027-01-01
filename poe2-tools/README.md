@@ -7,9 +7,11 @@ Runs the Path of Exile 2 tools in one window, with an icon next to the clock ins
 | [Item grabber](#item-grabber) | F7 | Collects the items you copy into one list you can paste to Claude. |
 | [Buff manager](#buff-manager) | F6 | Plays a tune when a buff starts or runs out. |
 
-Closing the window leaves the tools running. Click the icon next to the clock to open the window again, or right-click it and pick Quit to stop everything.
+Pick a tool in the sidebar to see what it has collected. The dot beside its name shows that it's on, or turns red when something went wrong.
 
-Clear a tool's checkbox to turn it off, and pick another key from the dropdown under it. While a tool is on, the game doesn't get its key.
+The power button turns a tool on or off, and the list beside it picks another key. While a tool is on, the game doesn't get its key.
+
+Drag the window from any empty part of it. The X hides it, and the tools keep running. Click the icon next to the clock to open it again, or right-click that icon and pick Quit to stop everything.
 
 The tools look at the screen and the clipboard. They never send keys to the game or read its memory.
 
@@ -32,7 +34,7 @@ If you used `poe2-grabber` or `poe2-buff-manager` before, copy the contents of t
 ## Item grabber
 
 1. Press F7 in the game. You hear three rising notes, and it's collecting.
-2. Point at each item you want and press Ctrl+C. You hear a short tick for each one.
+2. Point at each item you want and press Ctrl+C. You hear a short tick for each one, and it shows up in the window.
 3. Press F7 again. You hear three falling notes, and the list is on your clipboard, ready to paste.
 
 Each list is also saved as a file, updated with every item, so you don't lose your items if the program stops halfway. Turning the grabber off or quitting finishes the list too.
@@ -63,9 +65,11 @@ An item copied twice is listed once. Anything you copy that isn't an item is lef
 
 If you hear two low knocks instead, there was no buff icon under the cursor.
 
-You only add a buff once. It's remembered the next time you start the program. "Play tunes" plays the tunes of all your buffs, showing each name.
+The window shows the icons of your buffs, and they light up while the buff is on.
 
-"Open buffs" opens a folder with a picture of each buff, named after it. You can change them while the program runs:
+You only add a buff once. It's remembered the next time you start the program. The note button, "Play tunes", plays the tunes of all your buffs, showing each name.
+
+The folder button, "Open buffs", opens a folder with a picture of each buff, named after it. You can change them while the program runs:
 
 - If it read the name wrong, rename the file. The tune stays the same.
 - To stop hearing about a buff, delete its file.
@@ -80,8 +84,8 @@ It looks for the icon in the top left of the game, so if something covers it the
 
 ## Adding a tool
 
-1. Make a folder next to `src/poe2_tools/grabber/` with a `Tool` in it (`src/poe2_tools/shared/tool.py`): its name, key, buttons and a `run` function.
-2. `run` gets a stream of events: `"key"` when its key is pressed, and `"tick"` every `tick_ms`. It returns when the stream ends, which is when the tool is turned off.
+1. Make a folder next to `src/poe2_tools/grabber/` with a `Tool` in it (`src/poe2_tools/shared/tool.py`): its name, key, buttons, the text to show while it has nothing to list, and a `run` function.
+2. `run` gets a stream of events: `"key"` when its key is pressed, and `"tick"` every `tick_ms`. It returns when the stream ends, which is when the tool is turned off. `workbench.show_entries` fills the window: entries with a picture become tiles, and the others a numbered list.
 3. Add the `Tool` to `src/poe2_tools/app/tools.py`, and its text to `src/poe2_tools/locales/en.json`.
 
 Each tool runs on its own thread, so if one fails, the others keep going. The error goes to `output/errors.log`.
@@ -92,3 +96,5 @@ Each tool runs on its own thread, so if one fails, the others keep going. The er
 uv run pytest
 uv run lint-imports
 ```
+
+The window is drawn with [self-qt](self-qt/), SELF for Qt. It has its own noncommercial license.

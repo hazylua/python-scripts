@@ -23,7 +23,8 @@ def test_finishes_the_list_when_turned_off_while_collecting(tmp_path):
         play=lambda _notes: None,
         now=lambda: datetime(2027, 1, 1, 8, 30),
         show=lambda _line: None,
+        show_entries=lambda _entries: None,
     )
-    workbench = Workbench("F7", tmp_path, desktop.show, desktop.play, desktop.play)
+    workbench = Workbench("F7", tmp_path, desktop.show, desktop.show, desktop.show_entries, desktop.play, desktop.play)
     collect(desktop, workbench, events())
     assert clipboard[-1].startswith("# Path of Exile 2: 2 items")

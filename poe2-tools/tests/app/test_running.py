@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 from threading import Lock
 
 import pytest
@@ -15,11 +16,11 @@ def shown():
 
 @pytest.fixture
 def workbench(tmp_path, shown):
-    return Workbench("F7", tmp_path / "tool", shown.append, lambda _sound: None, lambda _sound: None)
+    return Workbench("F7", tmp_path / "tool", shown.append, shown.append, lambda _entries: None, lambda _sound: None, lambda _sound: None)
 
 
 def tool(run):
-    return Tool("tool", "Tool", "Key", "F7", 1, run)
+    return Tool("tool", "Tool", "Key", "Empty", "F7", 1, run)
 
 
 def drain(_workbench, events):
@@ -66,13 +67,12 @@ def test_says_where_the_error_is_when_a_tool_crashes(workbench, shown, tmp_path)
         raise ValueError
 
     running.start(tool(crash), workbench, lambda *_: iter(()), None).thread.join(2)
-    assert shown[-1] == f"Stopped by an error. Details are in {tmp_path / 'errors.log'}"
+    assert shown[-1] == f"Stopped by an error. Details are in {Path(tmp_path.name, 'errors.log')}"
 
 
 def test_says_when_a_button_fails(workbench, shown):
     def fail(_workbench):
         raise ValueError
 
-    running.press(fail, workbench)
-    time.sleep(0.1)
+    running.press(fail, workbench, lambda: None).join(2)
     assert shown[-1].startswith("That didn't work.")

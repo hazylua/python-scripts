@@ -1,45 +1,53 @@
-import logging
-import tkinter as tk
-from collections.abc import Callable
+import sys
+from dataclasses import replace
 from pathlib import Path
-from queue import Empty, Queue
 
-import pystray
-from PIL import Image
+import self_qt
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from ..shared.hotkeys import key_and_ticks
 from ..shared.messages import text
 from ..shared.speaker import Speaker
 from ..shared.tool import Button, Tool, Workbench
-from . import desktop, running
-from .colors import DARK, LIGHT
+from . import desktop, place, running
 from .settings import Choice, list_free_keys, read_choices, save_choices
 from .tools import TOOLS
-from .window import Actions, build_window
+from .window import Actions, ToolWindow
 
-_POLL_MS = 100
+_POLL_MS = 200
 _STOP_SECONDS = 3
+_PASSING_MS = 2000
+
+
+class _Reports(QObject):
+    message = Signal(object, str)
+    passing = Signal(object, str)
+    pressed = Signal(object)
+    failure = Signal(object, str)
+    entries = Signal(object, object)
 
 
 def run_app(output: Path, asked_to_open: int) -> None:
-    desktop.use_real_pixels()
     desktop.use_own_taskbar_icon()
+    app = QApplication(sys.argv[:1])
+    app.setQuitOnLastWindowClosed(False)
+    app.setWindowIcon(QIcon(str(desktop.icon_file("icon.ico"))))
+    self_qt.install(app)
     speaker = Speaker()
-    later: Queue[Callable[[], None]] = Queue()
+    reports = _Reports()
     settings = output / "settings.json"
     choices = read_choices(settings, TOOLS)
     runs: dict[Tool, running.Run] = {}
-    statuses: dict[Tool, tk.StringVar] = {}
-
-    root = tk.Tk()
-    root.withdraw()
-    root.report_callback_exception = lambda *error: logging.error("The window failed", exc_info=error)
 
     def workbench(tool: Tool) -> Workbench:
         return Workbench(
             key=choices[tool.folder].key,
             output=output / tool.folder,
-            show=lambda line: later.put(lambda: statuses[tool].set(line)),
+            show=lambda line: reports.message.emit(tool, line),
+            show_failure=lambda line: reports.failure.emit(tool, line),
+            show_entries=lambda entries: reports.entries.emit(tool, entries),
             play=speaker.play,
             play_and_wait=speaker.play_and_wait,
         )
@@ -51,66 +59,64 @@ def run_app(output: Path, asked_to_open: int) -> None:
         choices[tool.folder] = choice
         save_choices(settings, choices)
         if tool in runs:
-            statuses[tool].set("")
             runs[tool].stopping.set()
         if choice.is_on:
             start(tool)
-
-    def list_keys(tool: Tool) -> list[str]:
-        return list_free_keys(choices, tool)
+        else:
+            show_off(tool)
 
     def press(tool: Tool, button: Button) -> None:
-        running.press(button.press, workbench(tool))
+        passing = replace(workbench(tool), show=lambda line: reports.passing.emit(tool, line))
+        running.press(button.press, passing, lambda: reports.pressed.emit(tool))
+
+    def show_off(tool: Tool) -> None:
+        window.show_message(tool, text("app.off", key=choices[tool.folder].key))
+
+    def hide_window() -> None:
+        place.save(saved_place, window)
+        window.hide()
 
     def open_window() -> None:
-        root.deiconify()
-        root.lift()
-        root.focus_force()
+        window.showNormal()
+        window.raise_()
+        window.activateWindow()
 
     def quit_app() -> None:
+        tray.hide()
+        place.save(saved_place, window)
         for run in runs.values():
             run.stopping.set()
         for run in runs.values():
             run.thread.join(_STOP_SECONDS)
-        tray.stop()
-        root.destroy()
+        app.quit()
 
-    def poll() -> None:
-        root.after(_POLL_MS, poll)
-        if desktop.is_signaled(asked_to_open):
-            open_window()
-        try:
-            while True:
-                later.get_nowait()()
-        except Empty:
-            pass
+    window = ToolWindow(
+        {tool: choices[tool.folder] for tool in TOOLS},
+        Actions(choose=choose, press=press, list_free_keys=lambda tool: list_free_keys(choices, tool)),
+    )
+    saved_place = output / "window-place"
+    place.restore(saved_place, window)
+    window.closed.connect(hide_window)
+    reports.message.connect(window.show_message)
+    reports.passing.connect(window.show_passing)
+    reports.pressed.connect(lambda tool: QTimer.singleShot(_PASSING_MS, lambda: window.end_passing(tool)))
+    reports.failure.connect(window.show_failure)
+    reports.entries.connect(window.show_entries)
 
-    is_light = desktop.has_light_apps()
-    statuses.update(
-        build_window(
-            root,
-            LIGHT if is_light else DARK,
-            {tool: choices[tool.folder] for tool in TOOLS},
-            Actions(choose=choose, press=press, list_free_keys=list_keys, hide=root.withdraw),
-        )
-    )
-    root.iconbitmap(default=str(desktop.icon_file("icon.ico")))
-    root.update_idletasks()
-    if not is_light:
-        desktop.darken_title_bar(root.winfo_id())
-    tray = pystray.Icon(
-        "poe2-tools",
-        Image.open(desktop.icon_file("light.png" if desktop.has_light_taskbar() else "dark.png")),
-        text("app.title"),
-        pystray.Menu(
-            pystray.MenuItem(text("app.open"), lambda: later.put(open_window), default=True),
-            pystray.MenuItem(text("app.quit"), lambda: later.put(quit_app)),
-        ),
-    )
-    tray.run_detached()
+    menu = QMenu()
+    menu.addAction(text("app.open"), open_window)
+    menu.addAction(text("app.quit"), quit_app)
+    tray_icon = "light.png" if desktop.has_light_taskbar() else "dark.png"
+    tray = QSystemTrayIcon(QIcon(str(desktop.icon_file(tray_icon))), toolTip=text("app.title"))
+    tray.setContextMenu(menu)
+    tray.activated.connect(lambda reason: reason == QSystemTrayIcon.ActivationReason.Trigger and open_window())
+    tray.show()
+
     for tool in TOOLS:
-        if choices[tool.folder].is_on:
-            start(tool)
+        window.show_entries(tool, tool.read_entries(output / tool.folder))
+        start(tool) if choices[tool.folder].is_on else show_off(tool)
+    poll = QTimer(interval=_POLL_MS)
+    poll.timeout.connect(lambda: desktop.is_signaled(asked_to_open) and open_window())
+    poll.start()
     open_window()
-    root.after(_POLL_MS, poll)
-    root.mainloop()
+    app.exec()

@@ -1,16 +1,20 @@
-import tkinter as tk
 from collections.abc import Callable
-from dataclasses import dataclass
-from tkinter import ttk
+from dataclasses import dataclass, replace
 
-from PIL import Image, ImageDraw, ImageTk
+import self_qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QHBoxLayout, QStackedLayout, QVBoxLayout, QWidget
+from self_qt import Entries, GlyphButton, Message, NavItem, Select, Text, WidgetWindow, tokens
+from self_qt.theme import sans
 
 from ..shared.messages import text
-from ..shared.tool import Button, Tool
-from .colors import Colors
+from ..shared.tool import Button, Entry, Tool
 from .settings import Choice
 
-_FONT = "Segoe UI"
+_WIDTH, _HEIGHT = 460, 336
+_SIDEBAR = 140
+_KEY_WIDTH = 84
+_MESSAGE_LINES = 2
 
 
 @dataclass(frozen=True)
@@ -18,174 +22,111 @@ class Actions:
     choose: Callable[[Tool, Choice], None]
     press: Callable[[Tool, Button], None]
     list_free_keys: Callable[[Tool], list[str]]
-    hide: Callable[[], None]
 
 
-@dataclass(frozen=True)
-class Look:
-    colors: Colors
-    scale: float
+class ToolWindow(WidgetWindow):
+    def __init__(self, choices: dict[Tool, Choice], actions: Actions) -> None:
+        super().__init__(text("app.title"), "poe2-tools", text("app.hide"), _WIDTH, _HEIGHT, _SIDEBAR)
+        pages = QStackedLayout()
+        self.sheet.addLayout(pages)
+        self._pages: dict[Tool, _Page] = {}
+        for tool, choice in choices.items():
+            item = NavItem(tool.name)
+            page = _Page(tool, choice, actions, item)
+            pages.addWidget(page)
+            item.clicked.connect(lambda _checked, page=page: pages.setCurrentWidget(page))
+            self.sidebar.addWidget(item)
+            self._pages[tool] = page
+        self.sidebar.itemAt(0).widget().setChecked(True)
 
-    def px(self, size: float) -> int:
-        return round(size * self.scale)
+    def show_message(self, tool: Tool, line: str) -> None:
+        self._pages[tool].show_message(line)
 
+    def show_passing(self, tool: Tool, line: str) -> None:
+        self._pages[tool].show_passing(line)
 
-def build_window(
-    root: tk.Tk, colors: Colors, choices: dict[Tool, Choice], actions: Actions
-) -> dict[Tool, tk.StringVar]:
-    look = Look(colors, root.winfo_fpixels("1i") / 96)
-    root.title(text("app.title"))
-    root.configure(bg=colors.surface)
-    root.resizable(False, False)
-    root.protocol("WM_DELETE_WINDOW", actions.hide)
-    _style(root, look)
-    statuses = {}
-    for index, (tool, choice) in enumerate(choices.items()):
-        if index:
-            tk.Frame(root, bg=colors.border, height=1).pack(fill="x")
-        statuses[tool] = _add_tool(root, look, (tool, choice), actions)
-    return statuses
+    def end_passing(self, tool: Tool) -> None:
+        self._pages[tool].end_passing()
 
+    def show_failure(self, tool: Tool, line: str) -> None:
+        self._pages[tool].show_failure(line)
 
-def _add_tool(root: tk.Tk, look: Look, chosen: tuple[Tool, Choice], actions: Actions) -> tk.StringVar:
-    tool, choice = chosen
-    colors, px = look.colors, look.px
-    row = tk.Frame(root, bg=colors.surface)
-    row.pack(fill="x", padx=px(20), pady=px(16))
-    row.columnconfigure(0, weight=1)
-
-    is_on, key, status = tk.BooleanVar(value=choice.is_on), tk.StringVar(value=choice.key), tk.StringVar()
-
-    def choose(_event: object = None) -> None:
-        row.focus_set()
-        actions.choose(tool, Choice(is_on.get(), key.get()))
-
-    boxes = [ImageTk.PhotoImage(_draw_box(look, ticked), master=root) for ticked in (False, True)]
-    switch = tk.Checkbutton(
-        row,
-        text=tool.name,
-        variable=is_on,
-        command=choose,
-        image=boxes[0],
-        selectimage=boxes[1],
-        compound="left",
-        indicatoron=False,
-        font=(_FONT, 12, "bold"),
-        bg=colors.surface,
-        fg=colors.text,
-        activebackground=colors.surface,
-        activeforeground=colors.text,
-        selectcolor=colors.surface,
-        bd=0,
-        relief="flat",
-        offrelief="flat",
-        overrelief="flat",
-        highlightthickness=px(1),
-        highlightbackground=colors.surface,
-        highlightcolor=colors.border_strong,
-        cursor="hand2",
-    )
-    switch.boxes = boxes
-    switch.grid(row=0, column=0, sticky="w")
-
-    buttons = tk.Frame(row, bg=colors.surface)
-    buttons.grid(row=0, column=1, sticky="e")
-    for button in tool.buttons:
-        _add_button(buttons, look, button.label, lambda button=button: actions.press(tool, button))
-
-    tk.Label(row, text=tool.key_label, font=(_FONT, 10), bg=colors.surface, fg=colors.text_muted).grid(
-        row=1, column=0, sticky="w", pady=(px(12), 0)
-    )
-    keys = ttk.Combobox(row, textvariable=key, state="readonly", width=5, font=(_FONT, 10))
-    keys.configure(postcommand=lambda: keys.configure(values=actions.list_free_keys(tool)))
-    keys.bind("<<ComboboxSelected>>", choose)
-    keys.grid(row=1, column=1, sticky="e", pady=(px(12), 0))
-
-    tk.Label(
-        row,
-        textvariable=status,
-        font=(_FONT, 10),
-        bg=colors.surface,
-        fg=colors.text,
-        justify="left",
-        anchor="nw",
-        height=2,
-        wraplength=px(420),
-    ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(px(12), 0))
-    row.columnconfigure(0, minsize=px(240))
-    row.columnconfigure(1, minsize=px(180))
-    return status
+    def show_entries(self, tool: Tool, entries: tuple[Entry, ...]) -> None:
+        self._pages[tool].show_entries(entries)
 
 
-def _add_button(parent: tk.Frame, look: Look, label: str, press: Callable[[], None]) -> None:
-    colors, px = look.colors, look.px
-    edge = tk.Frame(parent, bg=colors.border_strong, padx=1, pady=1)
-    edge.pack(side="left", padx=(px(8), 0))
-    tk.Button(
-        edge,
-        text=label,
-        command=press,
-        font=(_FONT, 10),
-        bg=colors.surface,
-        fg=colors.text,
-        activebackground=colors.control,
-        activeforeground=colors.text,
-        bd=0,
-        relief="flat",
-        highlightthickness=0,
-        padx=px(10),
-        pady=px(3),
-        cursor="hand2",
-    ).pack()
+class _Page(QWidget):
+    def __init__(self, tool: Tool, choice: Choice, actions: Actions, item: NavItem) -> None:
+        super().__init__()
+        self._tool = tool
+        self._choice = choice
+        self._actions = actions
+        self._item = item
+        self._shown: tuple[Entry, ...] = ()
+        self._lasting = ("", "text_muted")
+        self._entries = Entries(tool.name, tool.when_empty)
+        self._message = Message(_MESSAGE_LINES)
+        self._power = GlyphButton("power", "")
+        self._power.clicked.connect(self._turn_on_or_off)
 
+        controls = QHBoxLayout()
+        controls.setSpacing(2 * tokens.SIZE_SPACE)
+        controls.addWidget(self._power)
+        controls.addWidget(self._build_key_list())
+        controls.addStretch()
+        for button in tool.buttons:
+            shown = GlyphButton(button.glyph, button.label)
+            shown.clicked.connect(lambda _checked, button=button: actions.press(tool, button))
+            controls.addWidget(shown)
 
-def _style(root: tk.Tk, look: Look) -> None:
-    colors = look.colors
-    style = ttk.Style(root)
-    style.theme_use("clam")
-    style.configure(
-        "TCombobox",
-        foreground=colors.text,
-        arrowcolor=colors.text,
-        background=colors.surface,
-        bordercolor=colors.border_strong,
-        lightcolor=colors.surface,
-        darkcolor=colors.surface,
-        arrowsize=look.px(12),
-        padding=look.px(4),
-    )
-    style.map(
-        "TCombobox",
-        fieldbackground=[("readonly", colors.surface)],
-        selectbackground=[("readonly", colors.surface)],
-        selectforeground=[("readonly", colors.text)],
-        background=[("active", colors.control)],
-        bordercolor=[("focus", colors.text)],
-    )
-    for option, color in {
-        "background": colors.surface,
-        "foreground": colors.text,
-        "selectBackground": colors.fill,
-        "selectForeground": colors.on_fill,
-    }.items():
-        root.option_add(f"*TCombobox*Listbox.{option}", color)
-    root.option_add("*TCombobox*Listbox.font", f"{{{_FONT}}} 10")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2 * tokens.SIZE_SPACE)
+        column.addWidget(Text(tool.name, sans(tokens.SIZE_TYPE_BODY, QFont.Weight.DemiBold)))
+        column.addWidget(self._entries, 1)
+        column.addWidget(self._message)
+        column.addLayout(controls)
+        self._show_power()
 
+    def show_message(self, line: str) -> None:
+        self._lasting = (line, "text_muted")
+        self.end_passing()
+        self._item.show_dot("success" if self._choice.is_on else None)
 
-def _draw_box(look: Look, is_ticked: bool) -> Image.Image:
-    size, sharper = look.px(18), 4
-    unit = size * sharper / 18
-    gap = look.px(8)
-    image = Image.new("RGB", ((size + gap) * sharper, size * sharper), look.colors.surface)
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle(
-        (unit, unit, 17 * unit, 17 * unit),
-        radius=3 * unit,
-        fill=look.colors.fill if is_ticked else look.colors.surface,
-        outline=look.colors.fill if is_ticked else look.colors.border_strong,
-        width=round(1.3 * unit),
-    )
-    if is_ticked:
-        tick = [(5 * unit, 9.2 * unit), (7.9 * unit, 12 * unit), (13 * unit, 6.2 * unit)]
-        draw.line(tick, fill=look.colors.on_fill, width=round(1.9 * unit), joint="curve")
-    return image.resize((size + gap, size), Image.Resampling.LANCZOS)
+    def show_passing(self, line: str) -> None:
+        self._message.show_message(line)
+
+    def end_passing(self) -> None:
+        self._message.show_message(*self._lasting)
+
+    def show_failure(self, line: str) -> None:
+        self._lasting = (line, "danger")
+        self.end_passing()
+        self._item.show_dot("danger")
+
+    def show_entries(self, entries: tuple[Entry, ...]) -> None:
+        self._shown = entries
+        is_on = self._choice.is_on
+        self._entries.show_entries(
+            [self_qt.Entry(entry.name, entry.picture, entry.is_on and is_on) for entry in entries]
+        )
+
+    def _build_key_list(self) -> Select:
+        keys = Select(self._tool.key_label, self._choice.key, _KEY_WIDTH)
+        keys.setToolTip(self._tool.key_label)
+        keys.about_to_open.connect(lambda: setattr(keys, "options", self._actions.list_free_keys(self._tool)))
+        keys.chosen.connect(lambda key: self._choose(replace(self._choice, key=key)))
+        return keys
+
+    def _turn_on_or_off(self) -> None:
+        self._choose(replace(self._choice, is_on=not self._choice.is_on))
+
+    def _choose(self, choice: Choice) -> None:
+        self._choice = choice
+        self._show_power()
+        self.show_entries(self._shown)
+        self._actions.choose(self._tool, choice)
+
+    def _show_power(self) -> None:
+        self._power.fill(self._choice.is_on)
+        self._power.rename(text("app.turnOff" if self._choice.is_on else "app.turnOn"))

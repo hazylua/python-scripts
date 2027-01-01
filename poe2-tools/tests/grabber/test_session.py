@@ -13,6 +13,7 @@ class FakeDesktop:
         self.busy = False
         self.played = []
         self.shown = []
+        self.entries = ()
 
     def copy(self, content):
         self.version += 1
@@ -36,6 +37,7 @@ class FakeDesktop:
             play=self.played.append,
             now=lambda: datetime(2027, 1, 1, 8, 30),
             show=self.shown.append,
+            show_entries=lambda entries: setattr(self, "entries", entries),
         )
 
 
@@ -74,6 +76,15 @@ def test_keeps_an_item_copied_twice_once(fake, tmp_path):
     collecting = session.start(fake.as_desktop(), tmp_path, "F7")
     copy_all(fake, collecting, SCEPTRE, GLOVES, SCEPTRE)
     assert len(collecting.items) == 2
+
+
+def test_lists_the_items_until_the_next_list_starts(fake, tmp_path):
+    collecting = session.start(fake.as_desktop(), tmp_path, "F7")
+    copy_all(fake, collecting, SCEPTRE, GLOVES)
+    session.finish(fake.as_desktop(), collecting)
+    assert [entry.name for entry in fake.entries] == [item.title for item in collecting.items]
+    session.start(fake.as_desktop(), tmp_path, "F7")
+    assert fake.entries == ()
 
 
 def test_picks_up_an_item_copied_just_before_stopping(fake, tmp_path):

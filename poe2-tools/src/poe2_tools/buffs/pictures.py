@@ -34,11 +34,15 @@ def save_picture(path: Path, picture: np.ndarray) -> None:
 
 
 def read_picture(path: Path) -> np.ndarray | None:
+    content = read_image(path)
+    return cv2.imdecode(np.frombuffer(content, np.uint8), cv2.IMREAD_COLOR) if content else None
+
+
+def read_image(path: Path) -> bytes | None:
     try:
-        content = path.read_bytes()
+        return path.read_bytes()
     except OSError:
         return None
-    return cv2.imdecode(np.frombuffer(content, np.uint8), cv2.IMREAD_COLOR) if content else None
 
 
 def fingerprint(picture: np.ndarray) -> str:

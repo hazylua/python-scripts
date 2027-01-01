@@ -25,8 +25,14 @@ def start(tool: Tool, workbench: Workbench, listen: Listen, previous: Run | None
     return Run(thread, stopping)
 
 
-def press(press_button: Callable[[Workbench], None], workbench: Workbench) -> None:
-    Thread(target=_guard, args=(lambda: press_button(workbench), workbench, "app.buttonFailed"), daemon=True).start()
+def press(press_button: Callable[[Workbench], None], workbench: Workbench, finished: Callable[[], None]) -> Thread:
+    def work() -> None:
+        press_button(workbench)
+        finished()
+
+    thread = Thread(target=_guard, args=(work, workbench, "app.buttonFailed"), daemon=True)
+    thread.start()
+    return thread
 
 
 def log_path(workbench: Workbench) -> Path:
@@ -46,7 +52,7 @@ def _guard(work: Callable[[], None], workbench: Workbench, failure: str) -> None
     try:
         work()
     except KeyTaken:
-        workbench.show(text("app.keyTaken", key=workbench.key))
+        workbench.show_failure(text("app.keyTaken", key=workbench.key))
     except Exception:
         logging.exception("A tool stopped")
-        workbench.show(text(failure, path=log_path(workbench).resolve()))
+        workbench.show_failure(text(failure, path=Path(*log_path(workbench).resolve().parts[-2:])))
