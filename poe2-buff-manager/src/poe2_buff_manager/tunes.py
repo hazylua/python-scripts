@@ -7,7 +7,9 @@ import numpy as np
 
 _RATE = 48000
 _BEAT = 0.08
-_LOW, _HIGH = 392.0, 784.0
+_LOW, _HIGH = 293.66, 587.33
+_START_LEVEL, _END_LEVEL = 0.13, 0.19
+_BEND = 2
 
 
 @dataclass(frozen=True)
@@ -52,25 +54,25 @@ def pick_free(used: Collection[int]) -> int:
 
 
 def render_start(tune: Tune) -> bytes:
-    return _to_wav(_render(tune, _HIGH, 0.22, bend=4))
+    return _to_wav(_render(tune, _HIGH, _START_LEVEL, _BEND))
 
 
 def render_end(tune: Tune) -> bytes:
-    return _to_wav(_render(tune, _LOW, 0.3, bend=-4))
+    return _to_wav(_render(tune, _LOW, _END_LEVEL, -_BEND))
 
 
 def render_introduction(tune: Tune) -> bytes:
     pause = np.zeros(round(0.15 * _RATE))
-    start, end = _render(tune, _HIGH, 0.22, bend=4), _render(tune, _LOW, 0.3, bend=-4)
+    start, end = _render(tune, _HIGH, _START_LEVEL, _BEND), _render(tune, _LOW, _END_LEVEL, -_BEND)
     return _to_wav(np.concatenate([start, pause, end]))
 
 
 def render_tick() -> bytes:
-    return _to_wav(_pluck(1318.51, 0.2, 0.03))
+    return _to_wav(_pluck(880.0, 0.09, 0.03))
 
 
 def render_refusal() -> bytes:
-    knock = _pluck(196.0, 0.35, 0.03)
+    knock = _pluck(196.0, 0.2, 0.04)
     return _to_wav(np.concatenate([knock[: round(0.12 * _RATE)], knock]))
 
 
@@ -79,7 +81,7 @@ def _render(tune: Tune, root: float, level: float, bend: float) -> np.ndarray:
     notes = []
     for index, (beat, semitone) in enumerate(zip(tune.beats, tune.semitones, strict=True)):
         pitch = root * 2 ** (semitone / 12)
-        note = _pluck(pitch, level, 0.09, bend) if index == last else _pluck(pitch, level, 0.06)
+        note = _pluck(pitch, level, 0.11, bend) if index == last else _pluck(pitch, level, 0.08)
         notes.append((round(beat * _BEAT * _RATE), note))
     samples = np.zeros(max(start + len(note) for start, note in notes))
     for start, note in notes:
@@ -88,12 +90,12 @@ def _render(tune: Tune, root: float, level: float, bend: float) -> np.ndarray:
 
 
 def _pluck(pitch: float, level: float, decay: float, bend: float = 0) -> np.ndarray:
-    attack, glide = 0.012, 0.05
+    attack, glide = 0.025, 0.07
     times = np.arange(round(decay * 6 * _RATE)) / _RATE
     semitones = bend * (1 - np.exp(-times / glide))
     phase = np.cumsum(2 * np.pi * pitch * 2 ** (semitones / 12) / _RATE)
-    envelope = level * np.minimum(1, times / attack) * np.exp(-times / decay)
-    return envelope * (np.sin(phase) + 0.2 * np.sin(2 * phase))
+    envelope = level * np.sin(np.pi / 2 * np.minimum(1, times / attack)) ** 2 * np.exp(-times / decay)
+    return envelope * (np.sin(phase) + 0.06 * np.sin(2 * phase))
 
 
 def _to_wav(samples: np.ndarray) -> bytes:

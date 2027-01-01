@@ -24,8 +24,8 @@ def main_pitch(sound):
 def test_sounds_are_short_and_do_not_clip(tune):
     for sound in (tunes.render_start(tune), tunes.render_end(tune)):
         samples, rate = decode(sound)
-        assert len(samples) / rate < 0.95
-        assert 3000 < np.abs(samples).max() < 24000
+        assert len(samples) / rate < 1.1
+        assert 2000 < np.abs(samples).max() < 9000
 
 
 @pytest.mark.parametrize("tune", tunes.TUNES)
